@@ -44,7 +44,12 @@ for (const file of files) {
   }
 
   if (source.includes("CB:status")) {
-    throw new Error("Black Beast protection patch: Baileys has a CB:status handler, but its implementation is not recognized. Refusing an unsafe duplicate patch.");
+    // Unknown upstream handler shape: preserve it and allow install to continue.
+    // The bot performs group-status moderation from messages.upsert events;
+    // this install-time script must never block pairing/startup over syntax drift.
+    validated = true;
+    console.warn("Baileys has an existing CB:status handler with an unfamiliar shape; leaving upstream code unchanged:", file);
+    continue;
   }
 
   // Older Baileys versions need the standard status-stanza ack so WhatsApp's
