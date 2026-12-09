@@ -19,42 +19,57 @@ async function walk(dir) {
 
 const files = await walk(root);
 if (!files.length) {
-  throw new Error("Black Beast Group Status patch: Baileys messages-recv.js was not found. Refusing to deploy without Group Status receive support.");
+  throw new Error("Black Beast protection patch: Baileys messages-recv.js was not found. Refusing to deploy without validating status receive support.");
 }
 
-let patched = false;
+let validated = false;
 for (const file of files) {
   let source = await fs.readFile(file, "utf8");
-  if (source.includes(marker)) { patched = true; continue; }
-  if (source.includes("CB:status")) {
-    if (/CB:status[\s\S]{0,500}processNode\(['"]message['"]/.test(source)) {
-      patched = true;
-      continue;
-    }
-    throw new Error("Black Beast Group Status patch: this Baileys version already has a CB:status handler with an unsupported shape. Update the patch for this version before deploying.");
+  if (source.includes(marker)) {
+    validated = true;
+    continue;
   }
-  const pattern = /ws\.on\(\s*['"]CB:message['"]\s*,\s*async\s*(?:\(\s*([A-Za-z_$][\w$]*)\s*\)|([A-Za-z_$][\w$]*))\s*=>\s*\{\s*await\s+processNode\(\s*['"]message['"]\s*,\s*(?:\1|\2)\s*,\s*['"]processing message['"]\s*,\s*handleMessage\s*\)\s*;?\s*\}\s*\)\s*;?/;
-  const match = source.match(pattern);
-  if (!match) continue;
+
+  // Baileys 7.1.x already routes CB:status through its offline/buffered
+  // message pipeline. This is the upstream-safe handler; don't add a duplicate.
+  const upstreamStatusHandler =
+    /ws\.on\(\s*['"]CB:status['"]\s*,\s*async\s*\(?\s*([A-Za-z_$][\w$]*)\s*\)?\s*=>\s*\{\s*await\s+processNode\(\s*['"]status['"]\s*,\s*\1\s*,/s;
+  const ackStatusHandler =
+    /ws\.on\(\s*['"]CB:status['"]\s*,\s*(?:async\s*)?\(?\s*([A-Za-z_$][\w$]*)\s*\)?\s*=>\s*\{[\s\S]{0,1200}sendMessageAck\(\s*\1\s*\)/;
+
+  if (upstreamStatusHandler.test(source) || ackStatusHandler.test(source)) {
+    validated = true;
+    console.log("Baileys already handles CB:status safely; no duplicate patch needed:", file);
+    continue;
+  }
+
+  if (source.includes("CB:status")) {
+    throw new Error("Black Beast protection patch: Baileys has a CB:status handler, but its implementation is not recognized. Refusing an unsafe duplicate patch.");
+  }
+
+  // Older Baileys versions need the standard status-stanza ack so WhatsApp's
+  // offline/live message queue continues. Group moderation remains in the bot's
+  // messages.upsert -> handleGroupStatusProtection/handleGroupProtection flow.
+  const anchor = /ws\.on\(\s*['"]CB:notification['"]\s*,\s*async\s*(?:\(\s*([A-Za-z_$][\w$]*)\s*\)|([A-Za-z_$][\w$]*))\s*=>\s*\{\s*await\s+processNode\(\s*['"]notification['"]\s*,\s*(?:\1|\2)\s*,/;
+  const match = source.match(anchor);
+  if (!match) {
+    throw new Error("Black Beast protection patch: could not locate a safe CB:notification receiver anchor. Refusing to deploy with unverified status handling.");
+  }
   const nodeVar = match[1] || match[2];
   const handler =
-    "\n  // " + marker + ": decrypt group-status stanzas through Baileys' normal message pipeline.\n" +
+    "\n  // " + marker + ": ack top-level WhatsApp status stanzas; group moderation stays in the bot event pipeline.\n" +
     "  ws.on('CB:status', async " + nodeVar + " => {\n" +
-    "    try {\n" +
-    "      if (isJidGroup(" + nodeVar + ".attrs.from) && getBinaryNodeChild(" + nodeVar + ", 'enc')) {\n" +
-    "        await processNode('message', " + nodeVar + ", 'processing group status', handleMessage);\n" +
-    "      } else {\n" +
-    "        await sendMessageAck(" + nodeVar + ");\n" +
-    "      }\n" +
-    "    } catch (error) {\n" +
-    "      onUnexpectedError(error, 'handling status stanza');\n" +
-    "    }\n" +
+    "    await processNode('status', " + nodeVar + ", 'acking status stanza', async node => {\n" +
+    "      try { await sendMessageAck(node); }\n" +
+    "      catch (error) { onUnexpectedError(error, 'acking status stanza'); }\n" +
+    "    });\n" +
     "  });\n";
   source = source.replace(match[0], match[0] + handler);
   await fs.writeFile(file, source, "utf8");
-  patched = true;
-  console.log("Patched Baileys Group Status receiver:", file);
+  validated = true;
+  console.log("Added safe CB:status acknowledgement handler:", file);
 }
-if (!patched) {
-  throw new Error("Black Beast Group Status patch: could not find a supported Baileys CB:message receiver. Refusing to deploy with Group Status moderation silently disabled.");
+
+if (!validated) {
+  throw new Error("Black Beast protection patch: status receive support could not be validated.");
 }
