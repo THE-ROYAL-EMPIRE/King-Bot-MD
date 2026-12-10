@@ -668,7 +668,7 @@ async function handleCommand(
    START KING BOT
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
-async function startKING BOT() {
+async function startKINGBOT() {
 
   console.log("");
   console.log(
@@ -1101,7 +1101,7 @@ async function startKING BOT() {
 
               try {
 
-                await startKING BOT();
+                await startKINGBOT();
 
               } catch (error) {
 
@@ -1182,7 +1182,7 @@ async function boot() {
   await loadPlugins();
 
 
-  await startKING BOT();
+  await startKINGBOT();
 
 }
 
