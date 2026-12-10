@@ -4,15 +4,15 @@ import { config } from "../config.js";
 
 const FULL_MENU = String.raw`𓉳
 𝐓𝐇𝐄 𝐑𝐎𝐘𝐀𝐋 𝐄𝐌𝐏𝐈𝐑𝐄
-{{BOTNAME}} 🥀
+{{BOTNAME}} 🦁⚔️
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ╭━━━〔 ♛ 𝐁𝐎𝐓 𝐈𝐍𝐅𝐎𝐑𝐌𝐀𝐓𝐈𝐎𝐍 ☠️〕━━━╮
 ┃
 ┃ ♛ 𝐕𝐄𝐑𝐒𝐈𝐎𝐍   »  {{VERSION}}
-┃ ♛ 𝐎𝐖𝐍𝐄𝐑     »  {{OWNER}} 🌟
+┃ ♛ 𝐑𝐎𝐘𝐀𝐋 𝐎𝐖𝐍𝐄𝐑 » 𝐌𝐘 𝐋𝐎𝐑𝐃 👑
 ┃ ♛ 𝐔𝐒𝐄𝐑      »  {{BOTNAME}} 𝐄𝐝𝐢𝐭
-┃ ♛ 𝐁𝐎𝐓       »  {{BOT}}
+┃ ♛ 𝐁𝐎𝐓       »  KING BOT 🦁
 ┃ ♛ 𝐑𝐔𝐍𝐓𝐈𝐌𝐄   »  {{RUNTIME}}
 ┃ ♛ 𝐌𝐎𝐃𝐄      »  {{MODE}}
 ┃ ♛ 𝐏𝐑𝐄𝐅𝐈𝐗    »  {{PREFIX}}
@@ -20,11 +20,11 @@ const FULL_MENU = String.raw`𓉳
 ┃ ♛ 𝐇𝐎𝐒𝐓      »  {{HOST}}
 ┃ ♛ 𝐏𝐋𝐀𝐓𝐅𝐎𝐑𝐌  »  {{PLATFORM}}
 ┃
-┃ ♛ ᴘʀᴏᴅᴜᴄᴛ ᴏꜰ 𓉳 {{BOTNAME}} 🥀
+┃ ♛ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 • 𝐑𝐎𝐘𝐀𝐋 𝐄𝐌𝐏𝐈𝐑𝐄 🦁
 
 ╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯
 
-🔥𖤍 𝐓𝐇𝐄 𝐂𝐎𝐌𝐌𝐀𝐍𝐃 𝐀𝐑𝐂𝐇𝐈𝐕𝐄 𖤍🔥
+👑⚔️ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 • 𝐂𝐎𝐌𝐌𝐀𝐍𝐃 𝐀𝐑𝐂𝐇𝐈𝐕𝐄 ⚔️👑
 
 ᴘᴏᴡᴇʀ • ᴄᴏɴᴛʀᴏʟ • ɪɴᴛᴇʟʟɪɢᴇɴᴄᴇ
 
@@ -675,11 +675,11 @@ const FULL_MENU = String.raw`𓉳
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 ♛ 𝐏𝐎𝐖𝐄𝐑𝐄𝐃 𝐁𝐘
-{{BOTNAME}} 𝐄𝐃𝐈𝐓 🥀
+KING BOT • 𝐑𝐎𝐘𝐀𝐋 𝐄𝐃𝐈𝐓 🦁
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ▶ ᴛʏᴘᴇ {{PREFIX}}menu2 ғᴏʀ ᴀ sʜᴏʀᴛᴇʀ ᴍᴇɴᴜ
-𓉳 𝐑𝐔𝐋𝐄 𝐘𝐎𝐔𝐑 𝐖𝐎𝐑𝐋𝐃`;
+> “A king's strength is measured by his honor.” ⚔️🦁`;
 
 function styleCommandList(text) {
   const styled = value => Array.from(String(value)).map(char => {
@@ -747,7 +747,7 @@ registerCommand({
   description: "Show a shorter {{BOTNAME}} menu"
 }, async ({ sock, message }) => {
   const prefix = settings.prefix || config.PREFIX || ".";
-  const shortMenu = `🪼 𝑩𝑳𝑨𝑪𝑲 𝑩𝑬𝑨𝑺𝑻 — 𝑸𝑼𝑰𝑪𝑲 𝑴𝑬𝑵𝑼
+  const shortMenu = `♛ 🦁 𝑲𝑰𝑵𝑮 𝑩𝑶𝑻 — 𝑹𝑶𝒀𝑨𝑳 𝑸𝑼𝑰𝑪𝑲 𝑴𝑬𝑵𝑼
 
 ♛ 𝐁𝐎𝐓
 ┃ \${prefix}menu
@@ -785,7 +785,7 @@ registerCommand({
 ┃ \${prefix}imagine
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
-👑 𝑩𝒐𝒕 𝑶𝒘𝒏𝒆𝒓: {{OWNER}}`;
+⚔️ 𝑹𝒐𝒚𝒂𝒍 𝑶𝒘𝒏𝒆𝒓: 𝑴𝒚 𝑳𝒐𝒓𝒅 👑`;
   await sendMenu(sock, message, shortMenu.replace(/\{\{BOTNAME\}\}/g, settings.botName || config.BOT_NAME || "Black Beast"));
 });
 
