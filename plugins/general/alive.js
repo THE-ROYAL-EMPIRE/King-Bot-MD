@@ -29,9 +29,9 @@ registerCommand(
 
     const text =
 (settings.aliveText ||
-`🪼 *${config.BOT_NAME}*
-Hey 👋 boss I'm alive 🦾🥹
-Boss don't forget our motivation 🧏👇
+`♛ 🦁 *KING BOT*
+At your command, My Lord. 👑🦁 I am online and ready.
+> “A king leads with honor, and protects with strength.” ⚔️
 > *Takes what pays💲even it cost your HAPPINESS*
 ⚡ Version: ${config.VERSION}
 🌐 Mode: ${settings.mode}
