@@ -42,7 +42,7 @@ async function media(message, allowQuote=true) {
   return { buffer:buf, node:target.node, type:target.type, mime:target.node.mimetype || "application/octet-stream" };
 }
 async function tmp(buffer, ext) {
-  const dir = await mkdtemp(join(tmpdir(),"prince-"));
+  const dir = await mkdtemp(join(tmpdir(),"King Bot-"));
   const path = join(dir,randomUUID()+"."+ext);
   await writeFile(path,buffer);
   return {dir,path};
@@ -103,7 +103,7 @@ reg("toaudio","Extract/convert audio to MP3",async({sock,message})=>{
   if(!["videoMessage","audioMessage"].includes(m.type)) throw new Error("Reply to a video or audio message.");
   const ext=m.type==="videoMessage"?"mp4":(extensions[m.mime]||"ogg");
   const out=await convert(m.buffer,ext,"mp3",["-vn","-codec:a","libmp3lame","-q:a","3"]);
-  return sock.sendMessage(message.key.remoteJid,{audio:out,mimetype:"audio/mpeg",fileName:"prince-audio.mp3"},{quoted:message});
+  return sock.sendMessage(message.key.remoteJid,{audio:out,mimetype:"audio/mpeg",fileName:"King Bot-audio.mp3"},{quoted:message});
 });
 reg("tovoice","Convert audio/video to WhatsApp voice note",async({sock,message})=>{
   const m=await media(message);
@@ -115,7 +115,7 @@ reg("tovoice","Convert audio/video to WhatsApp voice note",async({sock,message})
 reg("tourl","Upload media and return a temporary URL",async({sock,message})=>{
   const m=await media(message);
   const form=new FormData();
-  form.append("file",new Blob([m.buffer]),"prince-media."+(extensions[m.mime]||"bin"));
+  form.append("file",new Blob([m.buffer]),"King Bot-media."+(extensions[m.mime]||"bin"));
   const r=await fetch("https://0x0.st",{method:"POST",body:form,signal:AbortSignal.timeout(45000)});
   const url=(await r.text()).trim();
   if(!r.ok || !/^https:\/\/0x0\.st\/[A-Za-z0-9]+\.[A-Za-z0-9]+$/.test(url)) throw new Error("Temporary upload failed. Try again later.");
@@ -126,11 +126,11 @@ reg("togif","Convert video or animated sticker to GIF",async({sock,message})=>{
   if(!["videoMessage","stickerMessage","imageMessage"].includes(m.type)) throw new Error("Reply to a video, animated sticker, or GIF.");
   const ext=m.type==="videoMessage"?"mp4":(m.mime.includes("webp")?"webp":"gif");
   const out=await convert(m.buffer,ext,"gif",["-vf","fps=12,scale=480:-1:flags=lanczos"]);
-  return sock.sendMessage(message.key.remoteJid,{document:out,mimetype:"image/gif",fileName:"prince.gif"},{quoted:message});
+  return sock.sendMessage(message.key.remoteJid,{document:out,mimetype:"image/gif",fileName:"King Bot.gif"},{quoted:message});
 });
 reg("todoc","Send replied media as a downloadable document",async({sock,message})=>{
   const m=await media(message);
-  return sock.sendMessage(message.key.remoteJid,{document:m.buffer,mimetype:m.mime,fileName:"prince-media."+(extensions[m.mime]||"bin")},{quoted:message});
+  return sock.sendMessage(message.key.remoteJid,{document:m.buffer,mimetype:m.mime,fileName:"King Bot-media."+(extensions[m.mime]||"bin")},{quoted:message});
 });
 reg("toview","Resend an image/video as view-once",async({sock,message})=>{
   const m=await media(message);
@@ -175,12 +175,12 @@ reg("imgtext","Write text on a replied image",async({sock,message,text})=>{
   const safe=label.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").slice(0,140);
   const svg='<svg width="'+w+'" height="'+h+'"><rect x="0" y="'+Math.max(0,h-100)+'" width="'+w+'" height="100" fill="#000" opacity=".5"/><text x="50%" y="'+(h-35)+'" text-anchor="middle" font-size="38" font-family="Arial" fill="white">'+safe+'</text></svg>';
   const out=await sharp(m.buffer).composite([{input:Buffer.from(svg)}]).jpeg({quality:90}).toBuffer();
-  return sock.sendMessage(message.key.remoteJid,{image:out,caption:"Edited with Prince 🥀"},{quoted:message});
+  return sock.sendMessage(message.key.remoteJid,{image:out,caption:"Edited with King Bot 🥀"},{quoted:message});
 });
 reg("wm","Add a text watermark to a replied image",async({sock,message,text})=>{
   const m=await media(message);
   if(m.type!=="imageMessage") throw new Error("Reply to an image. Usage: .wm watermark text");
-  const label=String(text||"Prince 🥀").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").slice(0,60);
+  const label=String(text||"King Bot 🥀").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").slice(0,60);
   const meta=await sharp(m.buffer).metadata(), w=Math.min(meta.width||1024,1600), h=Math.min(meta.height||1024,1600);
   const svg='<svg width="'+w+'" height="'+h+'"><text x="'+(w-18)+'" y="'+(h-20)+'" text-anchor="end" font-size="26" font-family="Arial" fill="white" stroke="black" stroke-width="1" opacity=".85">'+label+'</text></svg>';
   const out=await sharp(m.buffer).composite([{input:Buffer.from(svg)}]).jpeg({quality:90}).toBuffer();
@@ -192,7 +192,7 @@ reg("mtovideo","Convert animated sticker/GIF to MP4",async({sock,message})=>{
   const out=await convert(m.buffer,m.mime.includes("webp")?"webp":"gif","mp4",["-movflags","+faststart","-pix_fmt","yuv420p"]);
   return sock.sendMessage(message.key.remoteJid,{video:out,mimetype:"video/mp4"},{quoted:message});
 });
-reg("steal","Copy a sticker into your Prince sticker set",async({sock,message})=>{
+reg("steal","Copy a sticker into your King Bot sticker set",async({sock,message})=>{
   const m=await media(message);
   if(m.type!=="stickerMessage") throw new Error("Reply to a sticker and use .steal.");
   return sticker(sock,message,m.buffer);
