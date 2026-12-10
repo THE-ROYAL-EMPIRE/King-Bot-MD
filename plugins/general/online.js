@@ -15,7 +15,7 @@ registerCommand(
   {
     name: "online",
     category: "general",
-    description: "Check if Black Beast is online"
+    description: "Check if KING BOT is online"
   },
 
   async ({
@@ -37,7 +37,7 @@ ${connected ? "✅ ONLINE" : "❌ OFFLINE"}
 
 📡 WhatsApp: ${connected ? "Connected" : "Disconnected"}
 ⚡ Status: Running
-🪼 Black Beast MD`
+🪼 KING BOT MD`
     );
   }
 );
