@@ -705,7 +705,7 @@ function menuText(message, sock) {
   const host = process.env.PTERODACTYL ? "Pterodactyl" : process.env.RAILWAY_ENVIRONMENT ? "Railway" : "Node.js";
   const values = {
     VERSION: config.VERSION || "3.0.0",
-    BOTNAME: settings.botName || config.BOT_NAME || "Black Beast",
+    BOTNAME: settings.botName || config.BOT_NAME || "KING BOT",
     OWNER: config.OWNER_NUMBER || "Not set",
     BOT: botNumber,
     RUNTIME: runtime(),
@@ -786,7 +786,7 @@ registerCommand({
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 ⚔️ 𝑹𝒐𝒚𝒂𝒍 𝑶𝒘𝒏𝒆𝒓: 𝑴𝒚 𝑳𝒐𝒓𝒅 👑`;
-  await sendMenu(sock, message, shortMenu.replace(/\{\{BOTNAME\}\}/g, settings.botName || config.BOT_NAME || "Black Beast"));
+  await sendMenu(sock, message, shortMenu.replace(/\{\{BOTNAME\}\}/g, settings.botName || config.BOT_NAME || "KING BOT"));
 });
 
 registerCommand({
