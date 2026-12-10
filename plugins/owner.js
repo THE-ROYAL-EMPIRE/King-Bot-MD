@@ -6,7 +6,7 @@ import { getSender, normalizeNumber } from "../lib/message.js";
 const started=Date.now();
 const reg=(name,description,handler,aliases=[])=>registerCommand({name,aliases,category:"owner",description,ownerOnly:true},handler);
 const jidOf=(n)=>String(n||"").replace(/[^0-9]/g,"")+"@s.whatsapp.net";
-const say=(sock,jid,text,quoted)=>sock.sendMessage(jid,{text:String(text??"")+"\n\n╭━━〔 ♛ 𝐏𝐑𝐈𝐍𝐂𝐄 〕━━╮\n┃ 🥀 𓉳 𝐏𝐫𝐢𝐧𝐜𝐞 🥀\n╰━━━━━━━━━━━━━━╯"},{quoted});
+const say=(sock,jid,text,quoted)=>sock.sendMessage(jid,{text:String(text??"")+"\n\n╭━━〔 ♛ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 〕━━╮\n┃ ⚔️ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 🦁\n╰━━━━━━━━━━━━━━╯"},{quoted});
 const store=(key,value)=>{settings[key]=value;saveSettings(settings);};
 function quotedInfo(message){
  const m=message.message||{};
@@ -17,7 +17,7 @@ function formatTime(ms){
  const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),sec=s%60;
  return [d+"d",h+"h",m+"m",sec+"s"].join(" ");
 }
-reg("support","Show support contact",async({sock,message})=>say(sock,message.key.remoteJid,"♛ Prince support\nContact the bot owner: wa.me/"+config.OWNER_NUMBER,message));
+reg("support","Show support contact",async({sock,message})=>say(sock,message.key.remoteJid,"♛ King Bot support\nContact the bot owner: wa.me/"+config.OWNER_NUMBER,message));
 reg("feedback","Send feedback to the owner",async({sock,message,args})=>{
  const body=args.join(" ").trim(); if(!body) throw new Error("Usage: .feedback your message");
  await sock.sendMessage(jidOf(config.OWNER_NUMBER),{text:"📩 BOT FEEDBACK\nFrom: "+message.key.remoteJid+"\n\n"+body});
@@ -40,14 +40,14 @@ reg("setaliveimage","Set the image displayed by .alive",async({sock,message,args
   const parsed=new URL(input);
   if(!["http:","https:"].includes(parsed.protocol)) throw new Error("Only HTTP and HTTPS links are supported.");
   if(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")){
-   const page=await fetch(parsed.href,{headers:{"user-agent":"Mozilla/5.0 PrinceBot/3.0"},signal:AbortSignal.timeout(15000)});
+   const page=await fetch(parsed.href,{headers:{"user-agent":"Mozilla/5.0 KingBot/3.0"},signal:AbortSignal.timeout(15000)});
    if(!page.ok) throw new Error("ImgBB page could not be opened (HTTP "+page.status+").");
    const html=await page.text();
    const match=html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)||html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
    if(!match?.[1]) throw new Error("Could not find a public direct image on that ImgBB page.");
    imageUrl=new URL(match[1].replace(/&amp;/g,"&"),parsed.href).href;
   } else imageUrl=parsed.href;
-  const check=await fetch(imageUrl,{headers:{range:"bytes=0-0","user-agent":"Mozilla/5.0 PrinceBot/3.0"},signal:AbortSignal.timeout(15000)});
+  const check=await fetch(imageUrl,{headers:{range:"bytes=0-0","user-agent":"Mozilla/5.0 KingBot/3.0"},signal:AbortSignal.timeout(15000)});
   const type=check.headers.get("content-type")||"";
   if(!check.ok||!type.toLowerCase().startsWith("image/")) throw new Error("The link does not return an image file.");
  } catch(error){throw new Error("Couldn't set alive image: "+(error?.message||"Check the link."));}
@@ -79,8 +79,8 @@ reg("setpp","Set bot profile picture from replied image",async({sock,message})=>
  await sock.updateProfilePicture(sock.user.id,buffer);return say(sock,message.key.remoteJid,"✅ Bot profile picture updated.",message);
 });
 reg("delpp","Remove bot profile picture",async({sock,message})=>{await sock.removeProfilePicture(sock.user.id);return say(sock,message.key.remoteJid,"✅ Bot profile picture removed.",message);});
-reg("setppname","Change bot WhatsApp display name",async({sock,message,args})=>{const n=args.join(" ").trim();if(!n)throw new Error("Usage: .setppname Prince 🥀");await sock.updateProfileName(n);return say(sock,message.key.remoteJid,"✅ Bot name updated.",message);});
-reg("getpp","Get profile picture URL for this chat/user",async({sock,message})=>{const jid=message.message?.extendedTextMessage?.contextInfo?.participant||message.key.remoteJid;const url=await sock.profilePictureUrl(jid,"image").catch(()=>null);if(!url)throw new Error("No profile picture is available.");return sock.sendMessage(message.key.remoteJid,{image:{url},caption:"🖼️ 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 𝐏𝐈𝐂𝐓𝐔𝐑𝐄\n\n╭━━〔 ♛ 𝐏𝐑𝐈𝐍𝐂𝐄 〕━━╮\n┃ 🥀 𓉳 𝐏𝐫𝐢𝐧𝐜𝐞 🥀\n╰━━━━━━━━━━━━━━╯"},{quoted:message});});
+reg("setppname","Change bot WhatsApp display name",async({sock,message,args})=>{const n=args.join(" ").trim();if(!n)throw new Error("Usage: .setppname King Bot 🦁");await sock.updateProfileName(n);return say(sock,message.key.remoteJid,"✅ Bot name updated.",message);});
+reg("getpp","Get profile picture URL for this chat/user",async({sock,message})=>{const jid=message.message?.extendedTextMessage?.contextInfo?.participant||message.key.remoteJid;const url=await sock.profilePictureUrl(jid,"image").catch(()=>null);if(!url)throw new Error("No profile picture is available.");return sock.sendMessage(message.key.remoteJid,{image:{url},caption:"🖼️ 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 𝐏𝐈𝐂𝐓𝐔𝐑𝐄\n\n╭━━〔 ♛ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 〕━━╮\n┃ ⚔️ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 🦁\n╰━━━━━━━━━━━━━━╯"},{quoted:message});});
 reg("getname","Show the sender's WhatsApp name",async({sock,message})=>{const name=message.pushName||"Name not available";return say(sock,message.key.remoteJid,"👤 WhatsApp name: "+name,message);});
 reg("pinchat","Pin this chat",async({sock,message})=>{await sock.chatModify({pin:true},message.key.remoteJid);return say(sock,message.key.remoteJid,"📌 Chat pinned (if supported by this WhatsApp session).",message);});
 reg("unpinchat","Unpin this chat",async({sock,message})=>{await sock.chatModify({pin:false},message.key.remoteJid);return say(sock,message.key.remoteJid,"📌 Chat unpinned (if supported by this WhatsApp session).",message);});
