@@ -61,7 +61,7 @@ register("private", "Enable owner-admin-only group operation", async ({ sock, me
 
 register("setname", "Change the bot display name used by the bot", async ({ sock, message, args }) => {
   const name = args.join(" ").trim();
-  if (!name) throw new Error("Usage: .setname 𓉳 Prince 🥀");
+  if (!name) throw new Error("Usage: .setname ♛ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 🦁");
   save("botName", name);
   config.BOT_NAME = name;
   return send(sock, message, "👑 BOT NAME UPDATED\n\n" + name);
