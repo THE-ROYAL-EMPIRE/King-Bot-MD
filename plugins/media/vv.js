@@ -477,7 +477,7 @@ It may no longer be available to this linked WhatsApp session.`
 
             fileName:
               media.content.fileName ||
-              "Black-Beast-file"
+              "King-Bot-file"
           }
         );
 
