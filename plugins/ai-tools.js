@@ -13,7 +13,7 @@ const pollinationsKey = () => process.env.POLLINATIONS_API_KEY;
 
 async function groq(messages, model = groqModel()) {
   const key = groqKey();
-  if (!key) throw new Error("Groq is not configured. Add GROQ_API_KEY to Railway Variables, then redeploy Prince.");
+  if (!key) throw new Error("Groq is not configured. Add GROQ_API_KEY to Railway Variables, then redeploy King Bot.");
   const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { "authorization": "Bearer " + key, "content-type": "application/json" },
@@ -24,7 +24,7 @@ async function groq(messages, model = groqModel()) {
   if (!r.ok) throw new Error(data.error?.message || "Groq request failed (" + r.status + "). Check GROQ_API_KEY, model availability, and rate limits.");
   return data.choices?.[0]?.message?.content?.trim() || "I couldn't generate a response.";
 }
-async function chat(prompt, system = "You are Prince, a helpful, accurate WhatsApp assistant. Be clear, friendly, concise, and use useful emojis sparingly.") {
+async function chat(prompt, system = "You are King Bot, a helpful, accurate WhatsApp assistant. Be clear, friendly, concise, and use useful emojis sparingly.") {
   return groq([{ role: "system", content: system }, { role: "user", content: prompt }]);
 }
 async function send(sock, message, title, body) {
@@ -35,8 +35,8 @@ function need(t, usage) {
   return String(t).trim();
 }
 
-reg("ask", "Ask Prince AI using Groq", async ({ sock, message, text }) =>
-  send(sock, message, "🧠 PRINCE AI · GROQ", await chat(need(text, ".ask your question"))), ["ai", "gpt", "chatbot"]);
+reg("ask", "Ask King Bot AI using Groq", async ({ sock, message, text }) =>
+  send(sock, message, "🧠 King Bot AI · GROQ", await chat(need(text, ".ask your question"))), ["ai", "gpt", "chatbot"]);
 reg("codeai", "Groq coding assistant", async ({ sock, message, text }) =>
   send(sock, message, "💻 CODE INTELLIGENCE", await chat(need(text, ".codeai describe your coding task"), "You are a senior software engineer. Give correct, secure, runnable code with a brief explanation. Ask for missing requirements only when essential.")), ["codegen"]);
 reg("summarize", "Summarize text with Groq", async ({ sock, message, text }) =>
