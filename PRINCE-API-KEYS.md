@@ -1,6 +1,6 @@
-# Prince search, anime, ePhoto and AI commands
+# King Bot search, anime, ePhoto and AI commands
 
-These plugins are loaded automatically from `plugins/` when Prince starts.
+These plugins are loaded automatically from `plugins/` when King Bot starts.
 
 ## AI environment variables
 
@@ -20,7 +20,7 @@ Get a Pollinations API key from https://enter.pollinations.ai/keys.
 
 **Billing note:** Groq has a free usage tier subject to its current limits. Pollinations requires an API key and image generation may consume Pollen/credits depending on your account and model. Having an API key does not guarantee unlimited free generation; check your Pollinations balance and model permissions.
 
-No OpenAI or Gemini API key is required for Prince AI after this switch.
+No OpenAI or Gemini API key is required for King Bot AI after this switch.
 
 ## Optional search providers
 
