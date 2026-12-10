@@ -576,7 +576,7 @@ async function handleCommand(
   try {
 
     // Give every command a branded socket so direct text replies and
-    // media captions use the same Prince frame as the reply() helper.
+    // media captions use the same King Bot frame as the reply() helper.
     const commandSock = new Proxy(sock, {
       get(target, property) {
         if (property === "sendMessage") {
@@ -668,7 +668,7 @@ async function handleCommand(
    START KING BOT
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
-async function startBlackBeast() {
+async function startKING BOT() {
 
   console.log("");
   console.log(
@@ -801,7 +801,7 @@ async function startBlackBeast() {
         try {
           await sock.rejectCall(call.id, call.from);
           await sock.sendMessage(call.from, {
-            text: "📵 Prince does not accept WhatsApp calls. Please send a message instead."
+            text: "📵 King Bot does not accept WhatsApp calls. Please send a message instead."
           });
         } catch (error) {
           console.log("⚠️ Could not reject call:", error?.message || error);
@@ -899,7 +899,7 @@ async function startBlackBeast() {
                 const number = remoteJid.split("@")[0].replace(/[^0-9]/g, "");
                 settings.bulkOptIns = (settings.bulkOptIns || []).filter(value => value !== number);
                 saveSettings(settings);
-                await sock.sendMessage(remoteJid, { text: "You have been opted out of Prince bulk messages. No further bulk messages will be sent to this number." });
+                await sock.sendMessage(remoteJid, { text: "You have been opted out of King Bot bulk messages. No further bulk messages will be sent to this number." });
               }
             }
           } catch (error) { console.log("History incoming log error:", error?.message || error); }
@@ -1101,7 +1101,7 @@ async function startBlackBeast() {
 
               try {
 
-                await startBlackBeast();
+                await startKING BOT();
 
               } catch (error) {
 
@@ -1182,7 +1182,7 @@ async function boot() {
   await loadPlugins();
 
 
-  await startBlackBeast();
+  await startKING BOT();
 
 }
 
