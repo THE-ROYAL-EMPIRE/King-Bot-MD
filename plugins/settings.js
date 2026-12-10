@@ -40,7 +40,7 @@ async function changeMode(mode, sock, message) {
   if (mode === "private") {
     return send(sock, message,
       "🔒 PRIVATE MODE ENABLED\n\n" +
-      "Black Beast will stay silent in every group where you are not an admin.\n" +
+      "KING BOT will stay silent in every group where you are not an admin.\n" +
       "In groups where you are an admin, enable only the protections you want, for example .antilink on.\n" +
       "Existing group protections were switched OFF; turn on the ones you want in each group.");
   }
