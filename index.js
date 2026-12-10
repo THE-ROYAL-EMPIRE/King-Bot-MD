@@ -26,7 +26,8 @@ import {
 } from "./lib/message.js";
 
 import {
-  settings
+  settings,
+  saveSettings
 } from "./lib/database.js";
 
 import {
