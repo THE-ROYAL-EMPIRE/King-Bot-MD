@@ -271,10 +271,10 @@ export async function handleGroupStatusProtection(sock, message) {
   const lines = [
     "🛡️ Group Status Protection",
     mention + ": Only group admins are allowed to post Group Status updates.",
-    "🗑️ Group Status post " + (revoked ? "was revoked for everyone." : "could not be revoked. Make Black Beast a group admin and ensure Group Status support is active."),
+    "🗑️ Group Status post " + (revoked ? "was revoked for everyone." : "could not be revoked. Make KING BOT a group admin and ensure Group Status support is active."),
     "⚠️ Warning: " + count + "/" + limit
   ];
-  if (count >= limit) lines.push(kicked ? "⛔ You have been removed from the group for repeated Group Status posting." : "⛔ Kick failed. Black Beast must be a group admin.");
+  if (count >= limit) lines.push(kicked ? "⛔ You have been removed from the group for repeated Group Status posting." : "⛔ Kick failed. KING BOT must be a group admin.");
   await sock.sendMessage(groupJid, { text: lines.join("\n"), mentions: [sender] });
   return true;
 }
@@ -308,10 +308,10 @@ export async function handleGroupProtection(sock, message) {
   const lines = [
     "🛡️ Royal Empire Protection",
     mention + ": Please stop " + description + ".",
-    "🗑️ Message " + (deleted ? "removed." : "could not be removed; make Black Beast a group admin.") ,
+    "🗑️ Message " + (deleted ? "removed." : "could not be removed; make KING BOT a group admin.") ,
     "⚠️ Warning: " + count + "/" + (Math.max(1, Number(policy.warnings) || 3))
   ];
-  if (count >= Math.max(1, Number(policy.warnings) || 3)) lines.push(kicked ? "⛔ You have been removed from the group after repeated violations." : "⛔ Removal failed. Black Beast must be a group admin.");
+  if (count >= Math.max(1, Number(policy.warnings) || 3)) lines.push(kicked ? "⛔ You have been removed from the group after repeated violations." : "⛔ Removal failed. KING BOT must be a group admin.");
   await sock.sendMessage(jid, { text: lines.join("\n"), mentions: [sender] });
   return true;
 }
