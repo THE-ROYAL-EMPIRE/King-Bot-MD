@@ -29,18 +29,16 @@ registerCommand(
 
     const text =
 (settings.aliveText ||
-`♛ 🦁 *KING BOT*
 At your command, My Lord. 👑🦁 I am online and ready.
-> “A king leads with honor, and protects with strength.” ⚔️
-> *Takes what pays💲even it cost your HAPPINESS*
+
 ⚡ Version: ${config.VERSION}
 🌐 Mode: ${settings.mode}
 
-👁️ Auto Status View:${settings.autoViewStatus ? "ON ✅" : "OFF ❌"}
+👁️ Auto Status View: ${settings.autoViewStatus ? "ON ✅" : "OFF ❌"}
+💖 Auto Status React: ${settings.autoReactStatus ? "ON ✅" : "OFF ❌"}
+🎭 Status Emoji: ${settings.statusEmoji}
 
-💖 Auto Status React:${settings.autoReactStatus ? "ON ✅" : "OFF ❌"}
-
-🎭 Status Emoji:${settings.statusEmoji}`);
+> “A king leads with honor, and protects with strength.” ⚔️);
 
     if (settings.aliveImage) {
       await sock.sendMessage(
