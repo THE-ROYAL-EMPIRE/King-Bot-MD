@@ -563,7 +563,7 @@ async function handleCommand(
     return reply(
       sock,
       message,
-      "❌ Make Black Beast an admin first."
+      "❌ Make KING BOT an admin first."
     );
   }
 
@@ -665,7 +665,7 @@ async function handleCommand(
 
 
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   START BLACK BEAST
+   START KING BOT
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
 async function startBlackBeast() {
@@ -1012,7 +1012,7 @@ async function startBlackBeast() {
 
         console.log("");
         console.log(
-          "✅ BLACK BEAST MD CONNECTED"
+          "✅ KING BOT MD CONNECTED"
         );
         console.log(
           `🌐 Mode: ${settings.mode}`
@@ -1175,7 +1175,7 @@ async function boot() {
 
 
   console.log(
-    "🧩 Loading Black Beast plugins..."
+    "🧩 Loading KING BOT plugins..."
   );
 
 
@@ -1191,7 +1191,7 @@ boot().catch(
   error => {
 
     console.error(
-      "❌ BLACK BEAST STARTUP FAILED:",
+      "❌ KING BOT STARTUP FAILED:",
       error
     );
 
