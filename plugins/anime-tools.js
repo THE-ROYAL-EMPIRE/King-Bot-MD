@@ -4,7 +4,7 @@ const has=n=>getCommands().some(c=>c.name===n||c.aliases?.includes(n));
 function reg(name,desc,fn,aliases=[]){if(!has(name)&&!aliases.some(has))registerCommand({name,aliases,category:"anime",description:desc},fn);}
 const frame=s=>"╭━━〔 ♛ 𝐏𝐑𝐈𝐍𝐂𝐄 〕━━╮\n"+String(s)+"\n\n      🥀 𓉳 𝐏𝐫𝐢𝐧𝐜𝐞 🥀\n╰━━━━━━━━━━━━━━╯";
 const q=s=>encodeURIComponent(String(s||"").trim());
-async function j(url){const r=await fetch(url,{headers:{"user-agent":"PrinceBot/3.0"},signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error("Anime service HTTP "+r.status);return r.json();}
+async function j(url){const r=await fetch(url,{headers:{"user-agent":"King BotBot/3.0"},signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error("Anime service HTTP "+r.status);return r.json();}
 async function send(sock,message,text){return sock.sendMessage(message.key.remoteJid,{text:frame(text)},{quoted:message});}
 function need(t,u){if(!String(t||"").trim())throw new Error("Usage: "+u);return String(t).trim();}
 reg("animenews","Latest anime news",async({sock,message})=>{const d=await j("https://api.jikan.moe/v4/anime?order_by=popularity&sort=desc&limit=6");return send(sock,message,"👹 POPULAR ANIME\n"+d.data.map(a=>a.title+" ("+a.year+")\n"+(a.synopsis||"").slice(0,180)+"\n"+a.url).join("\n\n"));});
