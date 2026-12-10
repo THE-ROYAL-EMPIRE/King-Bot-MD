@@ -144,7 +144,7 @@ registerCommand(
       sock,
       message,
 
-`🪼 *${config.BOT_NAME}*
+`♛ 🦁 *KING BOT*
 
 ⚡ Version: ${config.VERSION}
 🟢 Status: Online
@@ -161,7 +161,7 @@ registerCommand(
   {
     name: "version",
     category: "general",
-    description: "Show Black Beast version"
+    description: "Show King Bot version"
   },
 
   async ({
@@ -172,7 +172,7 @@ registerCommand(
     await reply(
       sock,
       message,
-      `🪼 Black Beast MD v${config.VERSION}`
+      `♛ King Bot 🦁 v${config.VERSION}`
     );
   }
 );
@@ -368,7 +368,7 @@ registerCommand(
       sock,
       message,
 
-`📊 *BLACK BEAST STATS*
+`📊 *KING BOT • ROYAL STATS*
 
 🧩 Commands: ${getCommands().length}
 ⏱️ Uptime: ${Math.floor(process.uptime())} sec
