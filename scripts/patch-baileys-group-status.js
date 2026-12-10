@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 const root = path.resolve("node_modules/@whiskeysockets/baileys");
-const marker = "BLACK_BEAST_GROUP_STATUS_RECEIVER_PATCH";
+const marker = "KING_BOT_GROUP_STATUS_RECEIVER_PATCH";
 
 async function walk(dir) {
   const out = [];
@@ -19,7 +19,7 @@ async function walk(dir) {
 
 const files = await walk(root);
 if (!files.length) {
-  throw new Error("Black Beast protection patch: Baileys messages-recv.js was not found. Refusing to deploy without validating status receive support.");
+  throw new Error("KING BOT protection patch: Baileys messages-recv.js was not found. Refusing to deploy without validating status receive support.");
 }
 
 let validated = false;
@@ -58,7 +58,7 @@ for (const file of files) {
   const anchor = /ws\.on\(\s*['"]CB:notification['"]\s*,\s*async\s*(?:\(\s*([A-Za-z_$][\w$]*)\s*\)|([A-Za-z_$][\w$]*))\s*=>\s*\{\s*await\s+processNode\(\s*['"]notification['"]\s*,\s*(?:\1|\2)\s*,/;
   const match = source.match(anchor);
   if (!match) {
-    throw new Error("Black Beast protection patch: could not locate a safe CB:notification receiver anchor. Refusing to deploy with unverified status handling.");
+    throw new Error("KING BOT protection patch: could not locate a safe CB:notification receiver anchor. Refusing to deploy with unverified status handling.");
   }
   const nodeVar = match[1] || match[2];
   const handler =
@@ -76,5 +76,5 @@ for (const file of files) {
 }
 
 if (!validated) {
-  throw new Error("Black Beast protection patch: status receive support could not be validated.");
+  throw new Error("KING BOT protection patch: status receive support could not be validated.");
 }
