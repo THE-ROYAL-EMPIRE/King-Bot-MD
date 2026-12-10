@@ -14,7 +14,7 @@ const save = (key, value) => {
 const frame = (body) => `╭━━〔 ♛ 𝐏𝐑𝐈𝐍𝐂𝐄 〕━━╮
 ${body}
 
-      🥀 𓉳 𝐏𝐫𝐢𝐧𝐜𝐞 🥀
+      🥀 ♛ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 🦁
 ╰━━━━━━━━━━━━━━╯`;
 
 const send = (sock, message, body) => sock.sendMessage(message.key.remoteJid, {
