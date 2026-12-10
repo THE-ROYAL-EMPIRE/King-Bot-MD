@@ -3,15 +3,14 @@ import { settings, saveSettings } from "../lib/database.js";
 import { config } from "../config.js";
 
 const FULL_MENU = String.raw`𓉳
-𝐓𝐇𝐄 𝐑𝐎𝐘𝐀𝐋 𝐄𝐌𝐏𝐈𝐑𝐄
-{{BOTNAME}} 🦁⚔️
+𝐓𝐇𝐄 𝐑𝐎𝐘𝐀𝐋 𝐄𝐌𝐏𝐈𝐑𝐄 {{BOTNAME}} 🦁⚔️
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ╭━━━〔 ♛ 𝐁𝐎𝐓 𝐈𝐍𝐅𝐎𝐑𝐌𝐀𝐓𝐈𝐎𝐍 ☠️〕━━━╮
 ┃
 ┃ ♛ 𝐕𝐄𝐑𝐒𝐈𝐎𝐍   »  {{VERSION}}
 ┃ ♛ 𝐑𝐎𝐘𝐀𝐋 𝐎𝐖𝐍𝐄𝐑 » 𝐌𝐘 𝐋𝐎𝐑𝐃 👑
-┃ ♛ 𝐔𝐒𝐄𝐑      »  {{BOTNAME}} 𝐄𝐝𝐢𝐭
+┃ ♛ 𝐔𝐒𝐄𝐑      »  {{BOTNAME}} 
 ┃ ♛ 𝐁𝐎𝐓       »  KING BOT 🦁
 ┃ ♛ 𝐑𝐔𝐍𝐓𝐈𝐌𝐄   »  {{RUNTIME}}
 ┃ ♛ 𝐌𝐎𝐃𝐄      »  {{MODE}}
@@ -675,7 +674,7 @@ const FULL_MENU = String.raw`𓉳
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 ♛ 𝐏𝐎𝐖𝐄𝐑𝐄𝐃 𝐁𝐘
-KING BOT • 𝐑𝐎𝐘𝐀𝐋 𝐄𝐃𝐈𝐓 🦁
+KING BOT • 𝐑𝐎𝐘𝐀𝐋 🦁
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ▶ ᴛʏᴘᴇ {{PREFIX}}menu2 ғᴏʀ ᴀ sʜᴏʀᴛᴇʀ ᴍᴇɴᴜ
