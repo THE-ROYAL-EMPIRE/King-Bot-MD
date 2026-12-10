@@ -34,8 +34,8 @@ registerCommand(
 ⚡ Version: ${config.VERSION}
 🌐 Mode: ${settings.mode}
 
-👁️ Auto Status View: ${settings.autoViewStatus ? "ON ✅" : "OFF ❌"}
-💖 Auto Status React: ${settings.autoReactStatus ? "ON ✅" : "OFF ❌"}
+🍓 Auto Status View: ${settings.autoViewStatus ? "ON" : "OFF"}
+🦾 Auto Status React: ${settings.autoReactStatus ? "ON" : "OFF"}
 🎭 Status Emoji: ${settings.statusEmoji}
 
 > “A king leads with honor, and protects with strength.” ⚔️`)
