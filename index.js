@@ -22,7 +22,7 @@ import {
   isOwner,
   normalizeNumber,
   reply,
-  formatPrinceText
+  formatKingBotText
 } from "./lib/message.js";
 
 import {
@@ -587,10 +587,10 @@ async function handleCommand(
 
             const brandedPayload = { ...payload };
             if (typeof brandedPayload.text === "string") {
-              brandedPayload.text = formatPrinceText(brandedPayload.text);
+              brandedPayload.text = formatKingBotText(brandedPayload.text);
             }
             if (typeof brandedPayload.caption === "string") {
-              brandedPayload.caption = formatPrinceText(brandedPayload.caption);
+              brandedPayload.caption = formatKingBotText(brandedPayload.caption);
             }
             return target.sendMessage(chatJid, brandedPayload, options);
           };
@@ -697,8 +697,8 @@ async function startKING BOT() {
     let outgoing = payload;
     if (payload && typeof payload === "object") {
       outgoing = { ...payload };
-      if (typeof outgoing.text === "string") outgoing.text = formatPrinceText(outgoing.text);
-      if (typeof outgoing.caption === "string") outgoing.caption = formatPrinceText(outgoing.caption);
+      if (typeof outgoing.text === "string") outgoing.text = formatKingBotText(outgoing.text);
+      if (typeof outgoing.caption === "string") outgoing.caption = formatKingBotText(outgoing.caption);
     }
     const result = await originalSendMessage(jid, outgoing, options);
     try { const bodyText = outgoing?.text || outgoing?.caption || ""; if (jid?.endsWith("@s.whatsapp.net") && result?.key?.id) recordChatMessage({ jid, direction: "sent", timestamp: Date.now(), id: result.key.id, text: bodyText }); }
@@ -829,7 +829,7 @@ async function startKING BOT() {
           .replace(/\\{user\\}/gi, "@" + number)
           .replace(/\\{group\\}/gi, groupName);
         await sock.sendMessage(update.id, {
-          text: formatPrinceText(rendered),
+          text: formatKingBotText(rendered),
           mentions: [participant]
         });
       }
