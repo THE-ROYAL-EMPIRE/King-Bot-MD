@@ -721,9 +721,10 @@ function menuText(message, sock) {
 
 async function sendMenu(sock, message, caption) {
   const jid = message.key.remoteJid;
-  if (settings.menuImage) {
+  const menuImage = settings.menuImage || "https://raw.githubusercontent.com/THE-ROYAL-EMPIRE/Black-Beast-MD-Bot/main/assets/menu.jpg";
+  if (menuImage) {
     try {
-      await sock.sendMessage(jid, { image: { url: settings.menuImage }, caption }, { quoted: message });
+      await sock.sendMessage(jid, { image: { url: menuImage }, caption }, { quoted: message });
       return;
     } catch (error) {
       console.error("Menu image failed; sending text menu:", error?.message || error);
