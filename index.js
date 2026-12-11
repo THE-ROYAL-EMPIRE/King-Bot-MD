@@ -578,25 +578,10 @@ async function handleCommand(
 
     // Give every command a branded socket so direct text replies and
     // media captions use the same King Bot frame as the reply() helper.
+    // The socket-level sendMessage wrapper above applies the King Bot frame once.
+    // Do not format again here or command replies will show duplicate boxes.
     const commandSock = new Proxy(sock, {
       get(target, property) {
-        if (property === "sendMessage") {
-          return async (chatJid, payload, options) => {
-            if (!payload || typeof payload !== "object") {
-              return target.sendMessage(chatJid, payload, options);
-            }
-
-            const brandedPayload = { ...payload };
-            if (typeof brandedPayload.text === "string") {
-              brandedPayload.text = formatKingBotText(brandedPayload.text);
-            }
-            if (typeof brandedPayload.caption === "string") {
-              brandedPayload.caption = formatKingBotText(brandedPayload.caption);
-            }
-            return target.sendMessage(chatJid, brandedPayload, options);
-          };
-        }
-
         const value = Reflect.get(target, property, target);
         return typeof value === "function" ? value.bind(target) : value;
       }
