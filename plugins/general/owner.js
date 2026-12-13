@@ -1,5 +1,6 @@
 import { registerCommand } from "../../lib/command.js";
 import { config } from "../../config.js";
+import { reply } from "../../lib/message.js";
 
 registerCommand(
   {
@@ -10,15 +11,8 @@ registerCommand(
   async ({ sock, message }) => {
     const ownerNumber = String(config.OWNER_NUMBER || "2347053098253").replace(/[^0-9]/g, "");
 
-    const text = `╭━━〔 ♛ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 〕━━╮
-           👑 Royal Bot Owner
-🦁 Name: King Bot Owner
-📱 Number: ${ownerNumber}
-💎 Status: Official Owner
+    const text = `♛ 𝐑𝐎𝐘𝐀𝐋 𝐎𝐖𝐍𝐄𝐑 👑\n\nName: King Bot Owner\nWhatsApp: +${ownerNumber}\nStatus: Official Owner`;
 
-      ⚔️ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 🦁
-╰━━━━━━━━━━━━━━╯`;
-
-    await sock.sendMessage(message.key.remoteJid, { text }, { quoted: message });
+    await reply(sock, message, text);
   }
 );
