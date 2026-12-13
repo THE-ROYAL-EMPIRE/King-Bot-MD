@@ -6,8 +6,8 @@ import { settings, saveSettings } from "../../lib/database.js";
 const PROTECTIONS = {
   antilink: "Remove links posted by non-admins",
   antifwd: "Remove forwarded messages",
-  antibot: "Remove bot-like accounts",
-  antigroupmention: "Block mass group mentions",
+  antibot: "Remove bot-like accounts (name/signature heuristic; WhatsApp does not expose a universal bot flag)",
+  antigroupmention: "Delete group-wide/mass mentions and warn the sender",
   antispam: "Remove repeated spam",
   antitag: "Block excessive member tagging",
   antibadword: "Block configured bad words",
@@ -15,7 +15,7 @@ const PROTECTIONS = {
   antidemote: "Notify about member demotions",
   flood: "Block rapid message flooding",
   antidelete: "Notify when a message is deleted (when WhatsApp exposes the event)",
-  antigroupstatus: "Remove non-admin Group Status posts, warn the author, and kick on the second offence",
+  antigroupstatus: "Delete non-admin Group Status posts, warn the author, and kick at a configurable 1-5 offence limit",
   antiaudio: "Block audio and voice messages",
   onlyadminpost: "Allow only admins to publish Group Status posts"
 };
@@ -56,6 +56,12 @@ if (settings.protectionDefaultsVersion !== 1) {
   }
   settings.protectionDefaultsVersion = 1;
   saveSettings(settings);
+}
+
+function kickThreshold(value) {
+  const words = { one: 1, two: 2, three: 3, four: 4, five: 5 };
+  const parsed = words[String(value || "").toLowerCase()] ?? Number(value);
+  return Number.isInteger(parsed) && parsed >= 1 && parsed <= 5 ? parsed : null;
 }
 
 function policyFor(jid, key) {
@@ -121,7 +127,7 @@ function classify(message, jid, sender, cfg) {
   if (cfg.antifwd && hasForwarded(message)) return ["antifwd", "forwarding messages"];
   if (cfg.antiaudio && audio) return ["antiaudio", "sending audio or voice messages"];
   if (cfg.antibot && botLike) return ["antibot", "using a bot-like account name"];
-  if ((cfg.antigroupmention && (/@all\b|@everyone\b/i.test(text) || mentions.length >= 8))) return ["antigroupmention", "mentioning the whole group"];
+  if ((cfg.antigroupmention && (/@all\b|@everyone\b/i.test(text) || mentions.length >= 5))) return ["antigroupmention", "mentioning the whole group"];
   if (cfg.antitag && mentions.length >= 6) return ["antitag", "tagging too many members"];
   if (cfg.antibadword && bad) return ["antibadword", "using prohibited words"];
   if (cfg.antispam && repeatCount >= 5) return ["antispam", "sending the same message repeatedly"];
@@ -134,15 +140,15 @@ for (const [name, description] of Object.entries(PROTECTIONS).filter(([name]) =>
     const jid = c.message.key.remoteJid;
     const cfg = groupConfig(jid);
     const value = String(c.args[0] || "").toLowerCase();
-    if (["one","two","three"].includes(value) && String(c.args[1] || "").toLowerCase() === "kick") {
+    if (kickThreshold(value) && String(c.args[1] || "").toLowerCase() === "kick") {
       settings.groupPolicies ||= {};
       settings.groupPolicies[jid] ||= {};
-      settings.groupPolicies[jid][name] = { warnings: { one: 1, two: 2, three: 3 }[value], action: "kick" };
+      settings.groupPolicies[jid][name] = { warnings: kickThreshold(value), action: "kick" };
       cfg[name] = true;
       saveSettings(settings);
       return reply(c.sock, c.message, "🛡️ " + name + " is ON. Member will be removed after " + settings.groupPolicies[jid][name].warnings + " warning(s).");
     }
-    if (!["on","off"].includes(value)) return reply(c.sock, c.message, "Usage: ." + name + " on/off OR ." + name + " one/two/three kick");
+    if (!["on","off"].includes(value)) return reply(c.sock, c.message, "Usage: ." + name + " on/off OR ." + name + " 1-5 kick (example: ." + name + " 3 kick)");
     cfg[name] = value === "on";
     saveSettings(settings);
     return reply(c.sock, c.message, "🛡️ " + name + " is now " + value.toUpperCase() + " for this group.");
@@ -154,15 +160,15 @@ async function toggleGroupStatusProtection(c) {
   const jid = c.message.key.remoteJid;
   const cfg = groupConfig(jid);
   const value = String(c.args[0] || "").toLowerCase();
-  if (["one", "two", "three"].includes(value) && String(c.args[1] || "").toLowerCase() === "kick") {
+  if (kickThreshold(value) && String(c.args[1] || "").toLowerCase() === "kick") {
     settings.groupPolicies ||= {};
     settings.groupPolicies[jid] ||= {};
     settings.groupPolicies[jid].groupStatus = { warnings: { one: 1, two: 2, three: 3 }[value], action: "kick" };
     cfg.antigroupstatus = cfg.onlyadminpost = cfg.groupStatusOnlyAdmins = true;
     saveSettings(settings);
-    return reply(c.sock, c.message, "Group Status protection is ON. Every non-admin post will be revoked immediately; the member will be kicked after " + settings.groupPolicies[jid].groupStatus.warnings + " offence(s).");
+    return reply(c.sock, c.message, "Group Status protection is ON. Every non-admin post will be deleted/revoked immediately and the author warned; the member will be kicked after " + settings.groupPolicies[jid].groupStatus.warnings + " offence(s).");
   }
-  if (!["on", "off"].includes(value)) return reply(c.sock, c.message, "Usage: ." + c.command.name + " on/off OR ." + c.command.name + " one/two/three kick");
+  if (!["on", "off"].includes(value)) return reply(c.sock, c.message, "Usage: ." + c.command.name + " on/off OR ." + c.command.name + " 1-5 kick (example: ." + c.command.name + " 2 kick)");
   cfg.antigroupstatus = value === "on";
   cfg.onlyadminpost = value === "on";
   cfg.groupStatusOnlyAdmins = value === "on";
@@ -170,7 +176,7 @@ async function toggleGroupStatusProtection(c) {
   settings.groupPolicies[jid] ||= {};
   settings.groupPolicies[jid].groupStatus ||= { warnings: 1, action: "kick" };
   saveSettings(settings);
-  return reply(c.sock, c.message, "Group Status protection is now " + value.toUpperCase() + ". Non-admin Group Status posts will be revoked immediately; the second offence triggers a kick.");
+  return reply(c.sock, c.message, "Group Status protection is now " + value.toUpperCase() + ". Non-admin Group Status posts will be deleted/revoked immediately and the author warned. Kick limit is configurable with .antigroupstatus 1-5 kick.");
 }
 registerCommand({ name: "onlyadminpost", category: "protection", description: PROTECTIONS.onlyadminpost, groupOnly: true, adminOnly: true }, toggleGroupStatusProtection);
 registerCommand({ name: "antigroupstatus", category: "protection", description: PROTECTIONS.antigroupstatus, groupOnly: true, adminOnly: true }, toggleGroupStatusProtection);
@@ -263,7 +269,7 @@ export async function handleGroupStatusProtection(sock, message) {
   warnings[sender] = (Number(warnings[sender]) || 0) + 1;
   const count = warnings[sender];
   const policy = settings.groupPolicies?.[groupJid]?.groupStatus || { warnings: 1, action: "kick" };
-  const limit = Math.max(1, Math.min(3, Number(policy.warnings) || 2));
+  const limit = Math.max(1, Math.min(5, Number(policy.warnings) || 1));
   let kicked = false;
   if (count >= limit && botAdmin) kicked = await removeMember(sock, groupJid, sender);
   saveSettings(settings);
