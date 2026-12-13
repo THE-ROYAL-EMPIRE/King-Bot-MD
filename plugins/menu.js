@@ -771,7 +771,15 @@ function menuText(message, sock) {
     "❝ ᴀ ᴋɪɴɢ'ꜱ ꜱᴛʀᴇɴɢᴛʜ ɪꜱ ᴍᴇᴀꜱᴜʀᴇᴅ ʙʏ ʜɪꜱ ʜᴏɴᴏʀ. ❞ ⚔️🦁"
   );
 
-  return styleCommandList(lines.join("\n"));
+  const compactMenu = lines.join("\\n")
+    .replace(/[╭╮╰╯┃┏┓┗┛━─]/g, "")
+    .replace(/\\n{3,}/g, "\\n\\n")
+    .replace(/𝐓𝐇𝐄 𝐑𝐎𝐘𝐀𝐋 𝐄𝐌𝐏𝐈𝐑𝐄/g, "ᴛʜᴇ ʀᴏʏᴀʟ ᴇᴍᴘɪʀᴇ")
+    .replace(/𝐁𝐎𝐓 𝐈𝐍𝐅𝐎𝐑𝐌𝐀𝐓𝐈𝐎𝐍/g, "ʙᴏᴛ ɪɴғᴏ")
+    .replace(/𝐂𝐎𝐌𝐌𝐀𝐍𝐃 𝐀𝐑𝐂𝐇𝐈𝐕𝐄/g, "ᴄᴏᴍᴍᴀɴᴅ ᴀʀᴄʜɪᴠᴇ")
+    .replace(/𝐂𝐎𝐌𝐌𝐀𝐍𝐃𝐒/g, "ᴄᴏᴍᴍᴀɴᴅs")
+    .trim();
+  return compactMenu + "\\n\\n❝ ᴀ ᴋɪɴɢ's ʜᴏɴᴏʀ ɪs ʜɪs ᴛʀᴜᴇ ʟᴇɢᴀᴄʏ. ❞";
 }
 
 async function sendMenu(sock, message, caption) {
