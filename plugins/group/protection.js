@@ -6,7 +6,7 @@ import { settings, saveSettings } from "../../lib/database.js";
 const PROTECTIONS = {
   antilink: "Remove links posted by non-admins",
   antifwd: "Remove forwarded messages",
-  antibot: "Remove bot-like accounts (name/signature heuristic; WhatsApp does not expose a universal bot flag)",
+  antibot: "Remove bot-like accounts (name/signature heuristic; WhatsApp does not expose a universal bot flag) (name/signature heuristic; WhatsApp does not expose a universal bot flag)",
   antigroupmention: "Delete group-wide/mass mentions and warn the sender",
   antispam: "Remove repeated spam",
   antitag: "Block excessive member tagging",
@@ -163,7 +163,7 @@ async function toggleGroupStatusProtection(c) {
   if (kickThreshold(value) && String(c.args[1] || "").toLowerCase() === "kick") {
     settings.groupPolicies ||= {};
     settings.groupPolicies[jid] ||= {};
-    settings.groupPolicies[jid].groupStatus = { warnings: { one: 1, two: 2, three: 3 }[value], action: "kick" };
+    settings.groupPolicies[jid].groupStatus = { warnings: kickThreshold(value), action: "kick" };
     cfg.antigroupstatus = cfg.onlyadminpost = cfg.groupStatusOnlyAdmins = true;
     saveSettings(settings);
     return reply(c.sock, c.message, "Group Status protection is ON. Every non-admin post will be deleted/revoked immediately and the author warned; the member will be kicked after " + settings.groupPolicies[jid].groupStatus.warnings + " offence(s).");
