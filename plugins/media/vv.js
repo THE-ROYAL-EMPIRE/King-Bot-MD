@@ -1,505 +1,101 @@
-import {
-  downloadMediaMessage
-} from "@whiskeysockets/baileys";
+import { downloadMediaMessage } from "@whiskeysockets/baileys";
+import { registerCommand } from "../../lib/command.js";
+import { reply, unwrapMessage } from "../../lib/message.js";
+import { config } from "../../config.js";
+import { settings } from "../../lib/database.js";
 
-import {
-  registerCommand
-} from "../../lib/command.js";
-
-import {
-  reply,
-  unwrapMessage
-} from "../../lib/message.js";
-
-import {
-  config
-} from "../../config.js";
-
-
-function getContext(message) {
-  const msg = unwrapMessage(message.message);
+function findContext(message) {
+  const root = unwrapMessage(message?.message);
   const seen = new Set();
-
-  function findContext(value, depth = 0) {
-    if (!value || typeof value !== "object" || depth > 6 || seen.has(value)) return null;
+  function walk(value, depth = 0) {
+    if (!value || typeof value !== "object" || depth > 8 || seen.has(value)) return null;
     seen.add(value);
-
-    if (value.contextInfo) return value.contextInfo;
-
+    if (value.contextInfo?.quotedMessage && value.contextInfo?.stanzaId) return value.contextInfo;
     for (const child of Object.values(value)) {
-      const found = findContext(child, depth + 1);
+      const found = walk(child, depth + 1);
       if (found) return found;
     }
     return null;
   }
-
-  return findContext(msg);
+  return walk(root);
 }
 
-
-function unwrapQuotedMessage(message) {
-
-  if (!message) {
-    return null;
+function unwrapQuoted(message) {
+  let value = message || {};
+  for (let i = 0; i < 8; i++) {
+    const next = value.ephemeralMessage?.message ||
+      value.viewOnceMessage?.message ||
+      value.viewOnceMessageV2?.message ||
+      value.viewOnceMessageV2Extension?.message;
+    if (!next) break;
+    value = next;
   }
-
-  if (
-    message.ephemeralMessage?.message
-  ) {
-
-    return unwrapQuotedMessage(
-      message.ephemeralMessage.message
-    );
-  }
-
-  if (
-    message.viewOnceMessage?.message
-  ) {
-
-    return unwrapQuotedMessage(
-      message.viewOnceMessage.message
-    );
-  }
-
-  if (
-    message.viewOnceMessageV2?.message
-  ) {
-
-    return unwrapQuotedMessage(
-      message.viewOnceMessageV2.message
-    );
-  }
-
-  if (
-    message.viewOnceMessageV2Extension?.message
-  ) {
-
-    return unwrapQuotedMessage(
-      message.viewOnceMessageV2Extension.message
-    );
-  }
-
-  return message;
+  return value;
 }
 
-
-function buildQuotedMessage(message) {
-
-  const context =
-    getContext(message);
-
-  if (
-    !context?.quotedMessage ||
-    !context?.stanzaId
-  ) {
-
-    return null;
-  }
-
-  const quotedMessage =
-    unwrapQuotedMessage(
-      context.quotedMessage
-    );
-
-  if (!quotedMessage) {
-    return null;
-  }
-
-  const key = {
-
-    remoteJid:
-      message.key.remoteJid,
-
-    id:
-      context.stanzaId,
-
-    fromMe:
-      false
-  };
-
-  if (context.participant) {
-
-    key.participant =
-      context.participant;
-  }
-
+function quotedTarget(message) {
+  const context = findContext(message);
+  if (!context) return null;
+  const content = unwrapQuoted(context.quotedMessage);
   return {
-
-    key,
-
-    message:
-      quotedMessage
+    key: {
+      remoteJid: message.key.remoteJid,
+      id: context.stanzaId,
+      fromMe: false,
+      ...(context.participant ? { participant: context.participant } : {})
+    },
+    message: content
   };
 }
 
-
-function detectMedia(message) {
-
-  if (message.imageMessage) {
-
-    return {
-      type: "image",
-      content: message.imageMessage
-    };
-  }
-
-  if (message.videoMessage) {
-
-    return {
-      type: "video",
-      content: message.videoMessage
-    };
-  }
-
-  if (message.audioMessage) {
-
-    return {
-      type: "audio",
-      content: message.audioMessage
-    };
-  }
-
-  if (message.stickerMessage) {
-
-    return {
-      type: "sticker",
-      content: message.stickerMessage
-    };
-  }
-
-  if (message.documentMessage) {
-
-    return {
-      type: "document",
-      content: message.documentMessage
-    };
-  }
-
+function identify(content) {
+  if (content.imageMessage) return { type: "image", node: content.imageMessage };
+  if (content.videoMessage) return { type: "video", node: content.videoMessage };
+  if (content.audioMessage) return { type: "audio", node: content.audioMessage };
+  if (content.documentMessage) return { type: "document", node: content.documentMessage };
+  if (content.stickerMessage) return { type: "sticker", node: content.stickerMessage };
+  const text = content.conversation || content.extendedTextMessage?.text;
+  if (typeof text === "string" && text.trim()) return { type: "text", text };
   return null;
 }
 
+registerCommand({
+  name: "vv",
+  aliases: ["ok"],
+  category: "media",
+  description: "Forward quoted view-once image, video, audio, text or file to the bot owner"
+}, async ({ sock, message }) => {
+  const target = quotedTarget(message);
+  if (!target) return reply(sock, message, "Reply directly to a view-once message or media with .vv (alias .ok).");
 
-registerCommand(
-  {
-    name: "ok",
-    aliases: ["vv"],
-    category: "media",
+  const item = identify(target.message);
+  if (!item) return reply(sock, message, "The quoted message has no supported text or media content.");
 
-    description:
-      "Send quoted media directly to the bot owner"
-  },
+  const ownerNumber = String(settings.ownerNumber || config.OWNER_NUMBER || "").replace(/[^0-9]/g, "");
+  if (!ownerNumber) return reply(sock, message, "Owner number is not configured. Set OWNER_NUMBER and restart the bot.");
+  const ownerJid = ownerNumber + "@s.whatsapp.net";
 
-
-  async ({
-    sock,
-    message
-  }) => {
-
-    /*
-     * GET THE MEDIA BEING REPLIED TO
-     */
-
-    const quoted =
-      buildQuotedMessage(
-        message
-      );
-
-
-    if (!quoted) {
-
-      return reply(
-        sock,
-        message,
-
-`❌ Reply to an image or media message with:
-
-.OK`
-      );
-    }
-
-
-    /*
-     * DETECT THE TYPE OF MEDIA
-     */
-
-    const media =
-      detectMedia(
-        quoted.message
-      );
-
-
-    if (!media) {
-
-      return reply(
-        sock,
-        message,
-
-        "❌ The quoted message does not contain accessible media."
-      );
-    }
-
-
-    /*
-     * DOWNLOAD THE MEDIA
-     */
-
-    let buffer;
-
-
-    try {
-
-      buffer =
-        await downloadMediaMessage(
-
-          quoted,
-
-          "buffer",
-
-          {},
-
-          {
-            reuploadRequest:
-              sock.updateMediaMessage
-          }
-
-        );
-
-    } catch (error) {
-
-      console.log("❌ OK/VV download error:", error?.message || error);
-      console.log("Quoted message media diagnostics:", {
-        quotedKeys: Object.keys(quoted.message || {}),
-        image: Boolean(quoted.message?.imageMessage),
-        video: Boolean(quoted.message?.videoMessage),
-        audio: Boolean(quoted.message?.audioMessage),
-        sticker: Boolean(quoted.message?.stickerMessage),
-        document: Boolean(quoted.message?.documentMessage),
-        imageKeys: Object.keys(quoted.message?.imageMessage || {}),
-        videoKeys: Object.keys(quoted.message?.videoMessage || {}),
-        contextKeys: Object.keys(getContext(message) || {})
+  try {
+    if (item.type === "text") {
+      await sock.sendMessage(ownerJid, { text: "♛ 𝐕𝐈𝐄𝐖-𝐎𝐍𝐂𝐄 / 𝐐𝐔𝐎𝐓𝐄𝐃 𝐌𝐄𝐒𝐒𝐀𝐆𝐄 ♛\n\n" + item.text });
+    } else {
+      const buffer = await downloadMediaMessage(target, "buffer", {}, {
+        logger: { info(){}, error(){}, warn(){}, debug(){}, trace(){}, child(){ return this; } },
+        reuploadRequest: sock.updateMediaMessage
       });
+      if (!Buffer.isBuffer(buffer) || !buffer.length) throw new Error("Media download returned empty data.");
 
-
-      return reply(
-        sock,
-        message,
-
-`❌ I couldn't access that media.
-
-It may no longer be available to this linked WhatsApp session.`
-      );
+      const node = item.node;
+      const caption = node.caption || "";
+      if (item.type === "image") await sock.sendMessage(ownerJid, { image: buffer, caption });
+      else if (item.type === "video") await sock.sendMessage(ownerJid, { video: buffer, caption, ...(node.gifPlayback ? { gifPlayback: true } : {}) });
+      else if (item.type === "audio") await sock.sendMessage(ownerJid, { audio: buffer, mimetype: node.mimetype || "audio/mpeg", ptt: Boolean(node.ptt) });
+      else if (item.type === "document") await sock.sendMessage(ownerJid, { document: buffer, mimetype: node.mimetype || "application/octet-stream", fileName: node.fileName || "Forwarded-view-once-file", caption });
+      else if (item.type === "sticker") await sock.sendMessage(ownerJid, { sticker: buffer });
     }
-
-
-    if (
-      !buffer ||
-      !buffer.length
-    ) {
-
-      return reply(
-        sock,
-        message,
-
-        "❌ Media download returned empty data."
-      );
-    }
-
-
-    /*
-     * GET OWNER NUMBER FROM CONFIG
-     */
-
-    const ownerNumber =
-      String(
-        config.OWNER_NUMBER || ""
-      )
-        .replace(
-          /[^0-9]/g,
-          ""
-        );
-
-
-    if (!ownerNumber) {
-
-      console.log(
-        "❌ OK error: OWNER_NUMBER is not configured."
-      );
-
-
-      return reply(
-        sock,
-        message,
-
-        "❌ Owner number is not configured."
-      );
-    }
-
-
-    /*
-     * CREATE OWNER WHATSAPP JID
-     *
-     * Example:
-     *
-     * 2348012345678
-     *
-     * becomes:
-     *
-     * 2348012345678@s.whatsapp.net
-     */
-
-    const ownerJid =
-      `${ownerNumber}@s.whatsapp.net`;
-
-
-    /*
-     * SEND MEDIA DIRECTLY TO OWNER
-     *
-     * IMPORTANT:
-     *
-     * We use ownerJid here,
-     * NOT message.key.remoteJid.
-     *
-     * Therefore the media goes to YOU,
-     * not the group/chat where .OK was used.
-     */
-
-    try {
-
-      /*
-       * IMAGE
-       */
-
-      if (
-        media.type === "image"
-      ) {
-
-        await sock.sendMessage(
-          ownerJid,
-          {
-            image: buffer,
-
-            caption:
-              media.content.caption ||
-              ""
-          }
-        );
-
-        return;
-      }
-
-
-      /*
-       * VIDEO
-       */
-
-      if (
-        media.type === "video"
-      ) {
-
-        await sock.sendMessage(
-          ownerJid,
-          {
-            video: buffer,
-
-            caption:
-              media.content.caption ||
-              ""
-          }
-        );
-
-        return;
-      }
-
-
-      /*
-       * AUDIO
-       */
-
-      if (
-        media.type === "audio"
-      ) {
-
-        await sock.sendMessage(
-          ownerJid,
-          {
-            audio: buffer,
-
-            mimetype:
-              media.content.mimetype ||
-              "audio/mpeg",
-
-            ptt:
-              Boolean(
-                media.content.ptt
-              )
-          }
-        );
-
-        return;
-      }
-
-
-      /*
-       * STICKER
-       */
-
-      if (
-        media.type === "sticker"
-      ) {
-
-        await sock.sendMessage(
-          ownerJid,
-          {
-            sticker: buffer
-          }
-        );
-
-        return;
-      }
-
-
-      /*
-       * DOCUMENT
-       */
-
-      if (
-        media.type === "document"
-      ) {
-
-        await sock.sendMessage(
-          ownerJid,
-          {
-            document: buffer,
-
-            mimetype:
-              media.content.mimetype ||
-              "application/octet-stream",
-
-            fileName:
-              media.content.fileName ||
-              "King-Bot-file"
-          }
-        );
-
-        return;
-      }
-
-
-    } catch (error) {
-
-      console.log(
-        "❌ OK send error:",
-        error
-      );
-
-
-      await reply(
-        sock,
-        message,
-
-        "❌ Media was downloaded but could not be sent to the owner."
-      );
-    }
-
+    return reply(sock, message, "The quoted view-once message has been forwarded to the owner successfully. ♛");
+  } catch (error) {
+    console.error("[VV/OK] forward failed:", error?.message || error);
+    return reply(sock, message, "I couldn't retrieve or forward that message. It may have expired, or WhatsApp may no longer provide its media to this linked session. Try immediately after receiving it.");
   }
-);
+});
