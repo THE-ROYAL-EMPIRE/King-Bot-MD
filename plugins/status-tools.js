@@ -1,4 +1,5 @@
 import { registerCommand } from "../lib/command.js";
+import { reply } from "../lib/message.js";
 import { settings, saveSettings } from "../lib/database.js";
 import { downloadMediaMessage } from "@whiskeysockets/baileys";
 import sharp from "sharp";
@@ -7,15 +8,7 @@ const register = (name, description, handler, ownerOnly = false) => registerComm
   name, category: "status", description, ownerOnly
 }, handler);
 
-const frame = (body) => `╭━━〔 ♛ 𝐏𝐑𝐈𝐍𝐂𝐄 〕━━╮
-${body}
-
-      🥀 𓉳 𝐏𝐫𝐢𝐧𝐜𝐞 🥀
-╰━━━━━━━━━━━━━━╯`;
-
-const send = (sock, message, body) => sock.sendMessage(message.key.remoteJid, {
-  text: frame(body)
-}, { quoted: message });
+const send = (sock, message, body) => reply(sock, message, body);
 
 function quotedMessage(message) {
   const root = message.message || {};
@@ -96,6 +89,15 @@ register("reshare", "Repost a replied image or video to your WhatsApp status", a
 });
 
 register("totgstatus2", "Post replied media as a WhatsApp status", async ({ sock, message }) => {
+  const media = await getQuotedMedia(message);
+  const payload = media.type === "video"
+    ? { video: media.buffer, caption: media.caption }
+    : { image: media.buffer, caption: media.caption };
+  await publishStatus(sock, payload);
+  return send(sock, message, "🌐 MEDIA SENT TO YOUR WHATSAPP STATUS.");
+});
+
+register("totgstatus", "Alias for .totgstatus2", async ({ sock, message }) => {
   const media = await getQuotedMedia(message);
   const payload = media.type === "video"
     ? { video: media.buffer, caption: media.caption }
