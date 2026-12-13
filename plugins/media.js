@@ -138,14 +138,6 @@ reg("toview","Resend an image/video as view-once",async({sock,message})=>{
   if(m.type==="videoMessage") return sock.sendMessage(message.key.remoteJid,{video:m.buffer,caption:"View once",viewOnce:true},{quoted:message});
   throw new Error("Only images and videos can be sent as view-once.");
 },["toviewonce"]);
-reg("vv","Retrieve quoted view-once photo/video as a normal message",async({sock,message})=>{
-  const q=quoted(message);
-  if(!q || !nodeOf(q)) throw new Error("Reply directly to a view-once photo/video with .vv (alias .ok).");
-  const m=await media(q,false);
-  if(m.type==="imageMessage") return sock.sendMessage(message.key.remoteJid,{image:m.buffer,caption:"Retrieved view-once image."},{quoted:message});
-  if(m.type==="videoMessage") return sock.sendMessage(message.key.remoteJid,{video:m.buffer,caption:"Retrieved view-once video."},{quoted:message});
-  throw new Error("The quoted message is not a photo or video.");
-},["ok"]);
 reg("vv2","Retrieve quoted view-once media and resend view-once",async({sock,message})=>{
   const q=quoted(message);
   if(!q || !nodeOf(q)) throw new Error("Reply directly to a view-once photo/video with .vv2.");
