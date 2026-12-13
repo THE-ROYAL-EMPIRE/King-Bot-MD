@@ -688,7 +688,7 @@ function styleCommandList(text) {
     if (code >= 48 && code <= 57) return String.fromCodePoint(0x1D7CE + code - 48);
     return char;
   }).join("");
-  return text.replace(/(┃\\s*♛\\s*)(\\.[\\w-]+)/g, (_, prefix, command) => prefix + styled(command));
+  return text.replace(/(┃\s*♛\s*)(\.[\w-]+)/g, (_, prefix, command) => prefix + styled(command));
 }
 
 function runtime() {
