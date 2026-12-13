@@ -3,9 +3,9 @@ import { reply } from "../lib/message.js";
 
 const has=n=>getCommands().some(c=>c.name===n||c.aliases?.includes(n));
 function reg(name,desc,fn,aliases=[]){if(!has(name)&&!aliases.some(has))registerCommand({name,aliases,category:"search",description:desc},fn);}
-const frame=s=>"╭━━〔 ♛ 𝐏𝐑𝐈𝐍𝐂𝐄 〕━━╮\n"+String(s)+"\n\n      🥀 𓉳 𝐏𝐫𝐢𝐧𝐜𝐞 🥀\n╰━━━━━━━━━━━━━━╯";
+const frame=s=>"╭━━〔 ♛ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 〕━━╮\n"+String(s)+"\n\n      🥀 ♜ 𝐑𝐎𝐘𝐀𝐋 𝐄𝐌𝐏𝐈𝐑𝐄 🦁\n╰━━━━━━━━━━━━━━╯";
 const clean=s=>String(s||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g," ").trim();
-async function get(url,opts={}){const r=await fetch(url,{...opts,headers:{"user-agent":"King BotBot/3.0 (WhatsApp assistant)",...(opts.headers||{})},signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error("Service returned HTTP "+r.status);return r;}
+async function get(url,opts={}){const r=await fetch(url,{...opts,headers:{"user-agent":"KingBot/3.0 (WhatsApp assistant)",...(opts.headers||{})},signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error("Service returned HTTP "+r.status);return r;}
 async function json(url){return get(url).then(r=>r.json());}
 function q(s){return encodeURIComponent(String(s||"").trim());}
 async function send(sock,message,text){return sock.sendMessage(message.key.remoteJid,{text:frame(text)},{quoted:message});}
