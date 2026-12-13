@@ -1,4 +1,5 @@
 import { registerCommand } from "../lib/command.js";
+import { reply } from "../lib/message.js";
 import { settings, saveSettings } from "../lib/database.js";
 import { config } from "../config.js";
 
@@ -11,25 +12,7 @@ const save = (key, value) => {
   saveSettings(settings);
 };
 
-const frame = (body) => `╭━━〔 ♛ 𝐏𝐑𝐈𝐍𝐂𝐄 〕━━╮
-${body}
-
-      🥀 ♛ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 🦁
-╰━━━━━━━━━━━━━━╯`;
-
-const send = (sock, message, body) => sock.sendMessage(message.key.remoteJid, {
-  text: frame(body)
-}, { quoted: message });
-
-register("setprefix", "Change the bot command prefix", async ({ sock, message, args }) => {
-  const prefix = String(args[0] || "").trim();
-  if (!prefix || prefix.length > 3 || /\s/.test(prefix)) {
-    throw new Error("Usage: .setprefix !   (1-3 characters, no spaces)");
-  }
-  save("prefix", prefix);
-  config.PREFIX = prefix;
-  return send(sock, message, `🔑 PREFIX UPDATED\n\nNew prefix: ${prefix}\nTry: ${prefix}menu`);
-});
+const send = (sock, message, body) => reply(sock, message, body);
 
 async function changeMode(mode, sock, message) {
   if (!["private", "public"].includes(mode)) {
@@ -49,22 +32,6 @@ async function changeMode(mode, sock, message) {
 
 register("mode", "Set bot mode: private or public", async ({ sock, message, args }) => {
   return changeMode(String(args[0] || "").toLowerCase(), sock, message);
-});
-
-register("public", "Allow everyone to use the bot", async ({ sock, message }) => {
-  return changeMode("public", sock, message);
-});
-
-register("private", "Enable owner-admin-only group operation", async ({ sock, message }) => {
-  return changeMode("private", sock, message);
-});
-
-register("setname", "Change the bot display name used by the bot", async ({ sock, message, args }) => {
-  const name = args.join(" ").trim();
-  if (!name) throw new Error("Usage: .setname ♛ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 🦁");
-  save("botName", name);
-  config.BOT_NAME = name;
-  return send(sock, message, "👑 BOT NAME UPDATED\n\n" + name);
 });
 
 register("setowner", "Change the bot owner number", async ({ sock, message, args }) => {
