@@ -42,6 +42,7 @@ import { addChattedJid, addSavedContact, importHistorySync } from "./lib/contact
 
 let reconnecting = false;
 let pairingResetAttempted = false;
+let pairingCodeRequested = false;
 let groupScheduleTimer = null;
 let scheduledSocket = null;
 
@@ -736,18 +737,17 @@ async function startKINGBOT() {
 
   if (
     !state.creds.registered &&
-    config.PHONE_NUMBER
+    config.PHONE_NUMBER &&
+    !pairingCodeRequested
   ) {
-
+    pairingCodeRequested = true;
     setTimeout(
       async () => {
-
+        // Only request one code per process. Reconnects must not spam
+        // fresh codes or confuse the user with rapidly changing codes.
+        if (state.creds.registered) return;
         try {
-
-          const code =
-            await sock.requestPairingCode(
-              config.PHONE_NUMBER
-            );
+          const code = await sock.requestPairingCode(config.PHONE_NUMBER);
 
 
           console.log("");
