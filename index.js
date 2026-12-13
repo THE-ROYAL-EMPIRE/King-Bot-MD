@@ -1,6 +1,6 @@
-import {
-  DisconnectReason
-} from "@whiskeysockets/baileys";
+import { DisconnectReason } from "@whiskeysockets/baileys";
+import fs from "fs";
+import path from "path";
 
 import {
   config
@@ -41,6 +41,7 @@ import { addChattedJid, addSavedContact, importHistorySync } from "./lib/contact
 
 
 let reconnecting = false;
+let pairingResetAttempted = false;
 let groupScheduleTimer = null;
 let scheduledSocket = null;
 
@@ -1054,15 +1055,22 @@ async function startKINGBOT() {
         );
 
 
-        if (
-          statusCode ===
-          DisconnectReason.loggedOut
-        ) {
-
-          console.log(
-            "❌ Session logged out."
-          );
-
+        if (statusCode === DisconnectReason.loggedOut) {
+          console.log("❌ WhatsApp rejected/expired the saved auth session (401).");
+          if (!pairingResetAttempted && !state.creds.registered) {
+            pairingResetAttempted = true;
+            const sessionPath = process.env.SESSION_PATH || config.SESSION_PATH || "./auth_info";
+            console.log("🧹 Clearing invalid unpaired auth files and retrying pairing once...");
+            try {
+              fs.rmSync(path.resolve(sessionPath), { recursive: true, force: true });
+              fs.mkdirSync(path.resolve(sessionPath), { recursive: true });
+              setTimeout(() => startKINGBOT().catch(error => console.log("❌ Pairing retry failed:", error?.message || error)), 2500);
+            } catch (error) {
+              console.log("❌ Could not reset auth session:", error?.message || error);
+            }
+          } else {
+            console.log("🔐 Session needs fresh manual pairing. Check PHONE_NUMBER in Render Environment.");
+          }
           return;
         }
 
