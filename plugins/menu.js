@@ -771,7 +771,7 @@ function menuText(message, sock) {
     "❝ ᴀ ᴋɪɴɢ'ꜱ ꜱᴛʀᴇɴɢᴛʜ ɪꜱ ᴍᴇᴀꜱᴜʀᴇᴅ ʙʏ ʜɪꜱ ʜᴏɴᴏʀ. ❞ ⚔️🦁"
   );
 
-  return styleCommandList(lines.join("\\n"));
+  return styleCommandList(lines.join("\n"));
 }
 
 async function sendMenu(sock, message, caption) {
