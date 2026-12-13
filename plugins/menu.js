@@ -1,4 +1,4 @@
-import { registerCommand } from "../lib/command.js";
+import { registerCommand, getCommands } from "../lib/command.js";
 import { settings, saveSettings } from "../lib/database.js";
 import { config } from "../config.js";
 
@@ -703,19 +703,75 @@ function menuText(message, sock) {
   const jid = message?.key?.remoteJid || "";
   const botNumber = String(sock?.user?.id || "").split("@")[0].split(":")[0] || config.PHONE_NUMBER || "Not linked";
   const host = process.env.PTERODACTYL ? "Pterodactyl" : process.env.RAILWAY_ENVIRONMENT ? "Railway" : "Node.js";
-  const values = {
-    VERSION: config.VERSION || "3.0.0",
-    BOTNAME: settings.botName || config.BOT_NAME || "KING BOT",
-    OWNER: config.OWNER_NUMBER || "Not set",
-    BOT: botNumber,
-    RUNTIME: runtime(),
-    MODE: String(settings.mode || config.MODE || "public").toUpperCase(),
-    PREFIX: settings.prefix || config.PREFIX || ".",
-    STATUS: jid.endsWith("@g.us") ? "Group Chat" : "Private Chat",
-    HOST: host,
-    PLATFORM: process.platform === "linux" ? "Linux" : process.platform
-  };
-  return FULL_MENU.replace(/\{\{(VERSION|OWNER|BOT|BOTNAME|RUNTIME|MODE|PREFIX|STATUS|HOST|PLATFORM)\}\}/g, (_, key) => String(values[key]));
+  const prefix = settings.prefix || config.PREFIX || ".";
+  const commands = getCommands();
+  const categories = new Map();
+  const alternatives = [];
+
+  for (const command of commands) {
+    const category = String(command.category || "general").toUpperCase();
+    if (!categories.has(category)) categories.set(category, []);
+    categories.get(category).push(command);
+    if (Array.isArray(command.aliases) && command.aliases.length) {
+      alternatives.push({ name: command.name, aliases: command.aliases });
+    }
+  }
+
+  const lines = [
+    "𓉳",
+    `𝐓𝐇𝐄 𝐑𝐎𝐘𝐀𝐋 𝐄𝐌𝐏𝐈𝐑𝐄 ${settings.botName || config.BOT_NAME || "KING BOT"} 🦁⚔️`,
+    "━━━━━━━━━━━━━━━━━━━━━━━━━━",
+    "",
+    "╭━━━〔 ♛ 𝐁𝐎𝐓 𝐈𝐍𝐅𝐎𝐑𝐌𝐀𝐓𝐈𝐎𝐍 ☠️〕━━━╮",
+    "┃",
+    `┃ ♛ 𝐕𝐄𝐑𝐒𝐈𝐎𝐍   » ${config.VERSION || "3.0.0"}`,
+    "┃ ♛ 𝐑𝐎𝐘𝐀𝐋 𝐎𝐖𝐍𝐄𝐑 » 𝐌𝐘 𝐋𝐎𝐑𝐃 👑",
+    `┃ ♛ 𝐔𝐒𝐄𝐑      » ${settings.botName || config.BOT_NAME || "KING BOT"}`,
+    `┃ ♛ 𝐁𝐎𝐓       » ${botNumber}`,
+    `┃ ♛ 𝐑𝐔𝐍𝐓𝐈𝐌𝐄   » ${runtime()}`,
+    `┃ ♛ 𝐌𝐎𝐃𝐄      » ${String(settings.mode || config.MODE || "public").toUpperCase()}`,
+    `┃ ♛ 𝐏𝐑𝐄𝐅𝐈𝐗    » ${prefix}`,
+    `┃ ♛ 𝐒𝐓𝐀𝐓𝐔𝐒    » ${jid.endsWith("@g.us") ? "Group Chat" : "Private Chat"}`,
+    `┃ ♛ 𝐇𝐎𝐒𝐓      » ${host}`,
+    `┃ ♛ 𝐏𝐋𝐀𝐓𝐅𝐎𝐑𝐌  » ${process.platform === "linux" ? "Linux" : process.platform}`,
+    "┃",
+    "┃ ♛ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 • 𝐑𝐎𝐘𝐀𝐋 𝐄𝐌𝐏𝐈𝐑𝐄 🦁",
+    "",
+    "╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯",
+    "",
+    "👑⚔️ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 • 𝐂𝐎𝐌𝐌𝐀𝐍𝐃 𝐀𝐑𝐂𝐇𝐈𝐕𝐄 ⚔️👑",
+    "",
+    "ᴘᴏᴡᴇʀ • ᴄᴏɴᴛʀᴏʟ • ɪɴᴛᴇʟʟɪɢᴇɴᴄᴇ",
+    ""
+  ];
+
+  for (const [category, entries] of [...categories.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    lines.push(`╭━━〔 ♛ 𝐂𝐎𝐌𝐌𝐀𝐍𝐃𝐒 • ${category} ⚜️〕━━╮`);
+    for (const command of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      lines.push(`┃ ♛ ${prefix}${command.name}`);
+    }
+    lines.push("╰━━━━━━━━━━━━━━━━━━━━━━╯", "");
+  }
+
+  if (alternatives.length) {
+    lines.push("╭━━〔 ♛ 𝐃𝐔𝐏𝐋𝐈𝐂𝐀𝐓𝐄 / 𝐀𝐋𝐓𝐄𝐑𝐍𝐀𝐓𝐄 𝐂𝐎𝐌𝐌𝐀𝐍𝐃𝐒 ⚜️〕━━╮");
+    for (const item of alternatives.sort((a, b) => a.name.localeCompare(b.name))) {
+      lines.push(`┃ ♛ ${prefix}${item.name} / ${item.aliases.map(alias => prefix + alias).join(" / ")}`);
+    }
+    lines.push("╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯", "");
+  }
+
+  lines.push(
+    "━━━━━━━━━━━━━━━━━━━━━━━━━━",
+    "♛ 𝐏𝐎𝐖𝐄𝐑𝐄𝐃 𝐁𝐘",
+    "ᴋɪɴɢ ʙᴏᴛ • 𝐑𝐎𝐘𝐀𝐋 🦁",
+    "━━━━━━━━━━━━━━━━━━━━━━━━━━",
+    "",
+    `▶ ᴛʏᴘᴇ ${prefix}menu2 ғᴏʀ ᴀ ꜱʜᴏʀᴛᴇʀ ᴍᴇɴᴜ`,
+    "❝ ᴀ ᴋɪɴɢ'ꜱ ꜱᴛʀᴇɴɢᴛʜ ɪꜱ ᴍᴇᴀꜱᴜʀᴇᴅ ʙʏ ʜɪꜱ ʜᴏɴᴏʀ. ❞ ⚔️🦁"
+  );
+
+  return styleCommandList(lines.join("\\n"));
 }
 
 async function sendMenu(sock, message, caption) {
