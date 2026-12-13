@@ -10,7 +10,7 @@ const implementedElsewhere = new Set(["edit","readmore","botinfo"]);
 function reg(name, category, description, handler, aliases=[]) {
   if (!implementedElsewhere.has(name) && !exists(name) && !aliases.some(exists)) registerCommand({name,aliases,category,description},handler);
 }
-const frame = s => "╭━━〔 ♛ 𝐏𝐑𝐈𝐍𝐂𝐄 〕━━╮\n"+String(s)+"\n\n      🥀 𓉳 𝐏𝐫𝐢𝐧𝐜𝐞 🥀\n╰━━━━━━━━━━━━━━╯";
+const frame = s => "ᴀᴛ ʏᴏᴜʀ ᴄᴏᴍᴍᴀɴᴅ, ᴍʏ ʟᴏʀᴅ. ♛\\n┏━━━ ♛ ᴛʜᴇ ᴋɪɴɢ'ꜱ ᴄᴏᴜʀᴛ 🦁 ━━━┓\\n┃ "+String(s).trim().replace(/\\n/g,"\\n┃ ")+"\\n┗━━━━━━━━━━━━━━━━━━━━━━━━┛\\n❝ ᴀ ᴡɪꜱᴇ ᴋɪɴɢ ʟᴇᴀᴅꜱ ᴡɪᴛʜ ʜᴏɴᴏʀ. ❞\\n♜ ʀᴏʏᴀʟ ᴡɪꜱᴅᴏᴍ ⚜️";
 function unwrap(m={}) { for(let i=0;i<5;i++){const n=m.ephemeralMessage?.message||m.viewOnceMessage?.message||m.viewOnceMessageV2?.message;if(!n)break;m=n;}return m; }
 function quote(message) { const m=unwrap(message.message||{}); for(const v of Object.values(m)){const c=v?.contextInfo;if(c?.quotedMessage&&c.stanzaId)return {key:{remoteJid:message.key.remoteJid,id:c.stanzaId,participant:c.participant,fromMe:false},message:c.quotedMessage};} return null; }
 async function getImage(message) { const q=quote(message), direct=unwrap(message.message||{}), target=direct.imageMessage?message:q; if(!target)throw new Error("Attach or reply to an image.");const m=unwrap(target.message||{});if(!m.imageMessage)throw new Error("That message is not an image.");const b=await downloadMediaMessage(target,"buffer",{}, {logger:{info(){},error(){},warn(){},debug(){},trace(){},child(){return this;}},reuploadRequest:async()=>{throw new Error("Image expired. Resend it.");}});if(b.length>15*1024*1024)throw new Error("Image must be under 15 MB.");return b; }
