@@ -610,27 +610,22 @@ async function tagUsers(
   people,
   text
 ) {
-
-  const limited =
-    people.slice(
-      0,
-      150
-    );
-
+  // Keep every real participant JID in the mention metadata.
+  // WhatsApp renders each @mention as that recipient's own contact name.
+  const mentionJids = [
+    ...new Set(
+      people
+        .map(person => person.id)
+        .filter(jid => typeof jid === "string" && jid.includes("@"))
+    )
+  ];
 
   await sock.sendMessage(
     message.key.remoteJid,
-
     {
       text,
-
-      mentions:
-        limited.map(
-          person =>
-            person.id
-        )
+      mentions: mentionJids
     },
-
     {
       quoted: message
     }
