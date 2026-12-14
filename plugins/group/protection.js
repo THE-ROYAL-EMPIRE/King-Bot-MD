@@ -29,6 +29,7 @@ function groupConfig(jid) {
   settings.groupProtection ||= {};
   if (!settings.groupProtection[jid]) {
     settings.groupProtection[jid] = {
+      protectionEnabled: true,
       antilink: true, antifwd: false, antibot: false, antigroupmention: true,
       antispam: true, antitag: false, antibadword: true, antipromote: false,
       antidemote: false, flood: false, antidelete: false, antigroupstatus: true,
@@ -134,6 +135,21 @@ function classify(message, jid, sender, cfg) {
   if (cfg.flood && recent.length >= 6) return ["flood", "flooding the group"];
   return null;
 }
+
+
+// Master protection switch: OFF disables every group protection handler in this
+// group only. The setting is stored in settings.json and survives restarts.
+registerCommand({ name: "protection", aliases: ["protect"], category: "protection", description: "Turn all protections OFF or ON for this group", groupOnly: true, adminOnly: true }, async c => {
+  const jid = c.message.key.remoteJid;
+  const cfg = groupConfig(jid);
+  const value = String(c.args[0] || "").toLowerCase();
+  if (!["on", "off"].includes(value)) {
+    return reply(c.sock, c.message, "Usage: .protection on/off\\nCurrent status: " + (cfg.protectionEnabled === false ? "OFF" : "ON"));
+  }
+  cfg.protectionEnabled = value === "on";
+  saveSettings(settings);
+  return reply(c.sock, c.message, "🛡️ All King Bot protections are now " + value.toUpperCase() + " in this group only. " + (value === "off" ? "No protection will delete messages, warn, or kick anyone here—even admins or the group owner." : "Group protection rules are active again."));
+});
 
 for (const [name, description] of Object.entries(PROTECTIONS).filter(([name]) => !["antigroupstatus", "onlyadminpost"].includes(name))) {
   registerCommand({ name, aliases: [], category: "protection", description, groupOnly: true, adminOnly: true }, async c => {
