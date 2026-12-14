@@ -271,7 +271,7 @@ export async function handleGroupStatusProtection(sock, message) {
     }
   }
   const cfg = groupConfig(groupJid);
-  if (!cfg.groupStatusOnlyAdmins) return false;
+  if (cfg.protectionEnabled === false || !cfg.groupStatusOnlyAdmins) return false;
   const participantAlt = String(message.key?.participantAlt || "");
   const sender = participantAlt.endsWith("@s.whatsapp.net")
     ? participantAlt
@@ -307,7 +307,8 @@ export async function handleGroupProtection(sock, message) {
   if (!jid?.endsWith("@g.us") || !sender || message.key.fromMe || !message.message) return false;
   if (groupStatusPayload(message)) return false;
   const cfg = groupConfig(jid);
-  if (!Object.values(cfg).some(Boolean)) return false;
+  if (cfg.protectionEnabled === false) return false;
+  if (!Object.entries(cfg).some(([key, value]) => key !== "protectionEnabled" && Boolean(value))) return false;
   const text = cleanText(message);
   if (text.startsWith(settings.prefix || process.env.PREFIX || ".")) return false;
   const meta = await sock.groupMetadata(jid).catch(() => null);
@@ -340,7 +341,7 @@ export async function handleGroupProtection(sock, message) {
 
 export async function handleGroupAdminEvent(sock, update) {
   const jid = update?.id, action = update?.action;
-  if (!jid) return;
+  if (!jid || settings.groupProtection?.[jid]?.protectionEnabled === false) return;
   if (action === "add") {
     const banned = settings.groupBans?.[jid] || [];
     const kicked = (update.participants || []).filter(id => banned.includes(id));
