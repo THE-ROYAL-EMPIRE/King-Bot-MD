@@ -638,38 +638,44 @@ registerCommand(
     name: "tagall",
     category: "group",
     groupOnly: true,
-    adminOnly: true
+    adminOnly: true,
+    description: "Silently mention all group members, with optional message"
   },
 
   async ({
     sock,
     message,
+    args,
     groupMetadata
   }) => {
-
-    const people =
-      participants(
-        groupMetadata
-      );
-
-
-    const text =
+    const people = participants(groupMetadata);
+    const mentionJids = [...new Set(
       people
-        .slice(0, 150)
-        .map(
-          p =>
-            `@${normalizeNumber(p.id)}`
-        )
-        .join("\n");
+        .map(person => person.id)
+        .filter(jid => typeof jid === "string" && jid.includes("@"))
+    )];
 
+    if (!mentionJids.length) {
+      return;
+    }
 
-    await tagUsers(
-      sock,
-      message,
-      people,
-
-      `📢 *TAG ALL*\n\n${text}`
+    // Keep the message body free of a visible member-name list.
+    // WhatsApp receives the full mentions metadata for the group members.
+    const body = args.join(" ").trim() || "\u200B";
+    const sent = await sock.sendMessage(
+      message.key.remoteJid,
+      {
+        text: body,
+        mentions: mentionJids
+      }
     );
+
+    // A single success reaction replaces the old verbose TAG ALL reply.
+    if (sent?.key) {
+      await sock.sendMessage(message.key.remoteJid, {
+        react: { text: "✅", key: sent.key }
+      }).catch(() => {});
+    }
   }
 );
 
