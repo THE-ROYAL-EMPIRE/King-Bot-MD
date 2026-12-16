@@ -34,6 +34,18 @@ register("mode", "Set bot mode: private or public", async ({ sock, message, args
   return changeMode(String(args[0] || "").toLowerCase(), sock, message);
 });
 
+register("setprefix", "Change the command prefix to a character or emoji", async ({ sock, message, args }) => {
+  const next = String(args.join(" ") || "").trim();
+  if (!next) throw new Error("Usage: .setprefix 👑");
+  if (/\\s/u.test(next) || [...next].length > 8 || /[\\u0000-\\u001f\\u007f]/u.test(next)) {
+    throw new Error("Choose one prefix character or emoji (up to 8 characters, no spaces).");
+  }
+  save("prefix", next);
+  return sock.sendMessage(message.key.remoteJid, {
+    text: "✅ COMMAND PREFIX UPDATED\\n\\nNew prefix: " + next + "\\nExample: " + next + "menu"
+  }, { quoted: message });
+});
+
 register("setowner", "Change the bot owner number", async ({ sock, message, args }) => {
   const number = String(args[0] || "").replace(/[^0-9]/g, "");
   if (number.length < 7 || number.length > 15) {
