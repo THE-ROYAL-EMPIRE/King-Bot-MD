@@ -1,14 +1,14 @@
 import { downloadMediaMessage } from "@whiskeysockets/baileys";
 import { registerCommand } from "../../lib/command.js";
-import { reply, unwrapMessage } from "../../lib/message.js";
+import { reply } from "../../lib/message.js";
 import { config } from "../../config.js";
 import { settings } from "../../lib/database.js";
 
 function findContext(message) {
-  const root = unwrapMessage(message?.message);
+  const root = message?.message || {};
   const seen = new Set();
   function walk(value, depth = 0) {
-    if (!value || typeof value !== "object" || depth > 8 || seen.has(value)) return null;
+    if (!value || typeof value !== "object" || depth > 10 || seen.has(value)) return null;
     seen.add(value);
     if (value.contextInfo?.quotedMessage && value.contextInfo?.stanzaId) return value.contextInfo;
     for (const child of Object.values(value)) {
@@ -20,23 +20,15 @@ function findContext(message) {
   return walk(root);
 }
 
-function unwrapQuoted(message) {
-  let value = message || {};
-  for (let i = 0; i < 8; i++) {
-    const next = value.ephemeralMessage?.message ||
-      value.viewOnceMessage?.message ||
-      value.viewOnceMessageV2?.message ||
-      value.viewOnceMessageV2Extension?.message;
-    if (!next) break;
-    value = next;
-  }
-  return value;
-}
-
 function quotedTarget(message) {
   const context = findContext(message);
   if (!context) return null;
-  const content = unwrapQuoted(context.quotedMessage);
+  const quoted = context.quotedMessage || {};
+  // Do not unwrap or bypass View Once / disappearing-message wrappers.
+  if (quoted.viewOnceMessage || quoted.viewOnceMessageV2 ||
+      quoted.viewOnceMessageV2Extension) return { restricted: true };
+
+  const participant = context.participant || message.key.remoteJid;
   return {
     key: {
       remoteJid: message.key.remoteJid,
@@ -44,7 +36,7 @@ function quotedTarget(message) {
       fromMe: false,
       ...(context.participant ? { participant: context.participant } : {})
     },
-    message: content
+    message: quoted
   };
 }
 
@@ -63,39 +55,42 @@ registerCommand({
   name: "vv",
   aliases: ["ok"],
   category: "media",
-  description: "Forward quoted view-once image, video, audio, text or file to the bot owner"
+  description: "Send a replied-to, non-ephemeral message or media to the owner's private chat"
 }, async ({ sock, message }) => {
   const target = quotedTarget(message);
-  if (!target) return reply(sock, message, "Reply directly to a view-once message or media with .vv (alias .ok).");
+  if (!target) return reply(sock, message, "Reply to a normal message or media with .vv (or .ok).");
+  if (target.restricted) {
+    return reply(sock, message, "This is View Once content. King Bot won't bypass the sender's one-time viewing setting.");
+  }
 
   const item = identify(target.message);
-  if (!item) return reply(sock, message, "The quoted message has no supported text or media content.");
+  if (!item) return reply(sock, message, "That message type is not supported for saving.");
 
   const ownerNumber = String(settings.ownerNumber || config.OWNER_NUMBER || "").replace(/[^0-9]/g, "");
-  if (!ownerNumber) return reply(sock, message, "Owner number is not configured. Set OWNER_NUMBER and restart the bot.");
+  if (!ownerNumber) return reply(sock, message, "Owner number is not configured. Set OWNER_NUMBER first.");
   const ownerJid = ownerNumber + "@s.whatsapp.net";
 
   try {
     if (item.type === "text") {
-      await sock.sendMessage(ownerJid, { text: "♛ 𝐕𝐈𝐄𝐖-𝐎𝐍𝐂𝐄 / 𝐐𝐔𝐎𝐓𝐄𝐃 𝐌𝐄𝐒𝐒𝐀𝐆𝐄 ♛\n\n" + item.text });
+      await sock.sendMessage(ownerJid, { text: "♛ 𝐒𝐀𝐕𝐄𝐃 𝐌𝐄𝐒𝐒𝐀𝐆𝐄 ♛\\n\\n" + item.text });
     } else {
       const buffer = await downloadMediaMessage(target, "buffer", {}, {
         logger: { info(){}, error(){}, warn(){}, debug(){}, trace(){}, child(){ return this; } },
         reuploadRequest: sock.updateMediaMessage
       });
-      if (!Buffer.isBuffer(buffer) || !buffer.length) throw new Error("Media download returned empty data.");
+      if (!Buffer.isBuffer(buffer) || !buffer.length) throw new Error("WhatsApp returned an empty media buffer.");
 
       const node = item.node;
       const caption = node.caption || "";
       if (item.type === "image") await sock.sendMessage(ownerJid, { image: buffer, caption });
       else if (item.type === "video") await sock.sendMessage(ownerJid, { video: buffer, caption, ...(node.gifPlayback ? { gifPlayback: true } : {}) });
       else if (item.type === "audio") await sock.sendMessage(ownerJid, { audio: buffer, mimetype: node.mimetype || "audio/mpeg", ptt: Boolean(node.ptt) });
-      else if (item.type === "document") await sock.sendMessage(ownerJid, { document: buffer, mimetype: node.mimetype || "application/octet-stream", fileName: node.fileName || "Forwarded-view-once-file", caption });
+      else if (item.type === "document") await sock.sendMessage(ownerJid, { document: buffer, mimetype: node.mimetype || "application/octet-stream", fileName: node.fileName || "saved-file", caption });
       else if (item.type === "sticker") await sock.sendMessage(ownerJid, { sticker: buffer });
     }
-    return reply(sock, message, "The quoted view-once message has been forwarded to the owner successfully. ♛");
+    return reply(sock, message, "✅ Saved and sent to your private chat.");
   } catch (error) {
-    console.error("[VV/OK] forward failed:", error?.message || error);
-    return reply(sock, message, "I couldn't retrieve or forward that message. It may have expired, or WhatsApp may no longer provide its media to this linked session. Try immediately after receiving it.");
+    console.error("[VV/OK] save failed:", error?.message || error);
+    return reply(sock, message, "I couldn't save that item. It may have expired or WhatsApp may no longer provide its media to this linked session. Try replying to a regular, non-View-Once message.");
   }
 });
