@@ -42,7 +42,7 @@ register("setprefix", "Change the command prefix to a character or emoji", async
   }
   save("prefix", next);
   return sock.sendMessage(message.key.remoteJid, {
-    text: "✅ COMMAND PREFIX UPDATED\\n\\nNew prefix: " + next + "\\nExample: " + next + "menu"
+    text: "✅ COMMAND PREFIX UPDATED\n\nNew prefix: " + next + "\nExample: " + next + "menu"
   }, { quoted: message });
 });
 
