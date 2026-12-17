@@ -604,14 +604,29 @@ registerCommand(
 );
 
 
+const TAG_EMOJIS = [
+  "❤️‍🔥",
+  "💌",
+  "🥹",
+  "💋",
+  "🫂",
+  "💒",
+  "🤭",
+  "🥰",
+  "😍",
+  "🥳",
+  "😜",
+  "🌝",
+  "🌚",
+  "😻",
+  "😹"
+];
+
 async function tagUsers(
   sock,
   message,
-  people,
-  text
+  people
 ) {
-  // Keep every real participant JID in the mention metadata.
-  // WhatsApp renders each @mention as that recipient's own contact name.
   const mentionJids = [
     ...new Set(
       people
@@ -620,14 +635,19 @@ async function tagUsers(
     )
   ];
 
+  if (!mentionJids.length) return;
+
+  const emoji = TAG_EMOJIS[
+    Math.floor(Math.random() * TAG_EMOJIS.length)
+  ];
+
+  // One standalone emoji message carrying the full participant mention list.
+  // Do not quote the command or send a second confirmation/reaction message.
   await sock.sendMessage(
     message.key.remoteJid,
     {
-      text,
+      text: emoji,
       mentions: mentionJids
-    },
-    {
-      quoted: message
     }
   );
 }
@@ -639,43 +659,19 @@ registerCommand(
     category: "group",
     groupOnly: true,
     adminOnly: true,
-    description: "Silently mention all group members, with optional message"
+    description: "Mention all group members with one random emoji"
   },
 
   async ({
     sock,
     message,
-    args,
     groupMetadata
   }) => {
-    const people = participants(groupMetadata);
-    const mentionJids = [...new Set(
-      people
-        .map(person => person.id)
-        .filter(jid => typeof jid === "string" && jid.includes("@"))
-    )];
-
-    if (!mentionJids.length) {
-      return;
-    }
-
-    // Keep the message body free of a visible member-name list.
-    // WhatsApp receives the full mentions metadata for the group members.
-    const body = args.join(" ").trim() || "\u200B";
-    const sent = await sock.sendMessage(
-      message.key.remoteJid,
-      {
-        text: body,
-        mentions: mentionJids
-      }
+    await tagUsers(
+      sock,
+      message,
+      participants(groupMetadata)
     );
-
-    // A single success reaction replaces the old verbose TAG ALL reply.
-    if (sent?.key) {
-      await sock.sendMessage(message.key.remoteJid, {
-        react: { text: "✅", key: sent.key }
-      }).catch(() => {});
-    }
   }
 );
 
@@ -721,32 +717,19 @@ registerCommand(
     name: "tag",
     category: "group",
     groupOnly: true,
-    adminOnly: true
+    adminOnly: true,
+    description: "Mention all group members with one random emoji"
   },
 
   async ({
     sock,
     message,
-    args,
     groupMetadata
   }) => {
-
-    const people =
-      participants(
-        groupMetadata
-      );
-
-
-    const text =
-      args.join(" ").trim() ||
-      "📢 Everyone";
-
-
     await tagUsers(
       sock,
       message,
-      people,
-      text
+      participants(groupMetadata)
     );
   }
 );
