@@ -450,8 +450,9 @@ async function handleCommand(
     return;
   }
 
-  // React to each recognized command message with a light positive emoji.
-  if (!message.key?.fromMe) {
+  // Tag commands should produce only their individual flower mention messages.
+  // Do not add a separate reaction to the command that triggered them.
+  if (!message.key?.fromMe && !["tag", "tagall"].includes(command.name)) {
     await sock.sendMessage(jid, {
       react: { text: randomReaction(), key: message.key }
     }).catch(() => {});
@@ -681,6 +682,8 @@ async function startKINGBOT() {
     await createClient();
 
   const originalSendMessage = sock.sendMessage.bind(sock);
+  // Expose the unformatted sender for commands whose payload must stay exact.
+  sock.sendMessageUnformatted = originalSendMessage;
   sock.sendMessage = async (jid, payload, options) => {
     let outgoing = payload;
     if (payload && typeof payload === "object") {
