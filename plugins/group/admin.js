@@ -637,19 +637,23 @@ async function tagUsers(
 
   if (!mentionJids.length) return;
 
-  const emoji = TAG_EMOJIS[
-    Math.floor(Math.random() * TAG_EMOJIS.length)
-  ];
+  // Send one individual mention per member so WhatsApp renders that
+  // recipient's own contact name instead of a visible list of everyone.
+  for (const jid of mentionJids) {
+    const flower = TAG_EMOJIS[
+      Math.floor(Math.random() * TAG_EMOJIS.length)
+    ];
+    const mentionText = `@${normalizeNumber(jid)}`;
+    const send = sock.sendMessageUnformatted || sock.sendMessage;
 
-  // One standalone emoji message carrying the full participant mention list.
-  // Do not quote the command or send a second confirmation/reaction message.
-  await sock.sendMessage(
-    message.key.remoteJid,
-    {
-      text: emoji,
-      mentions: mentionJids
-    }
-  );
+    await send(
+      message.key.remoteJid,
+      {
+        text: `${flower}... ${mentionText}`,
+        mentions: [jid]
+      }
+    );
+  }
 }
 
 
