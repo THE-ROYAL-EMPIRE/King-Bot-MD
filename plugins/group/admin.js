@@ -605,21 +605,15 @@ registerCommand(
 
 
 const TAG_EMOJIS = [
-  "❤️‍🔥",
-  "💌",
-  "🥹",
-  "💋",
-  "🫂",
-  "💒",
-  "🤭",
-  "🥰",
-  "😍",
-  "🥳",
-  "😜",
-  "🌝",
-  "🌚",
-  "😻",
-  "😹"
+  "🌺",
+  "🌸",
+  "🌹",
+  "🌷",
+  "🌻",
+  "🌼",
+  "🪷",
+  "💐",
+  "🥀"
 ];
 
 async function tagUsers(
@@ -637,19 +631,47 @@ async function tagUsers(
 
   if (!mentionJids.length) return;
 
-  // Send one individual mention per member so WhatsApp renders that
-  // recipient's own contact name instead of a visible list of everyone.
+  const flower = TAG_EMOJIS[
+    Math.floor(Math.random() * TAG_EMOJIS.length)
+  ];
+
+  await sock.sendMessage(
+    message.key.remoteJid,
+    {
+      text: flower + "...",
+      mentions: mentionJids
+    }
+  );
+}
+
+async function tagEachUser(
+  sock,
+  message,
+  people
+) {
+  const mentionJids = [
+    ...new Set(
+      people
+        .map(person => person.id)
+        .filter(jid => typeof jid === "string" && jid.includes("@"))
+    )
+  ];
+
+  if (!mentionJids.length) return;
+
+  // One separate message per member makes WhatsApp render only that
+  // recipient's own contact name as the mention.
   for (const jid of mentionJids) {
     const flower = TAG_EMOJIS[
       Math.floor(Math.random() * TAG_EMOJIS.length)
     ];
-    const mentionText = `@${normalizeNumber(jid)}`;
+    const mentionId = normalizeNumber(jid) || jid.split("@")[0];
     const send = sock.sendMessageUnformatted || sock.sendMessage;
 
     await send(
       message.key.remoteJid,
       {
-        text: `${flower}... ${mentionText}`,
+        text: `${flower}... @${mentionId}`,
         mentions: [jid]
       }
     );
@@ -671,7 +693,7 @@ registerCommand(
     message,
     groupMetadata
   }) => {
-    await tagUsers(
+    await tagEachUser(
       sock,
       message,
       participants(groupMetadata)
@@ -730,7 +752,7 @@ registerCommand(
     message,
     groupMetadata
   }) => {
-    await tagUsers(
+    await tagEachUser(
       sock,
       message,
       participants(groupMetadata)
