@@ -685,7 +685,7 @@ registerCommand(
     category: "group",
     groupOnly: true,
     adminOnly: true,
-    description: "Mention all group members with one random emoji"
+    description: "Mention all group members silently with one flower emoji"
   },
 
   async ({
@@ -693,7 +693,7 @@ registerCommand(
     message,
     groupMetadata
   }) => {
-    await tagEachUser(
+    await tagUsers(
       sock,
       message,
       participants(groupMetadata)
