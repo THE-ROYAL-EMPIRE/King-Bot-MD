@@ -693,8 +693,11 @@ registerCommand(
     message,
     groupMetadata
   }) => {
+    const unformattedSock = {
+      sendMessage: (sock.sendMessageUnformatted || sock.sendMessage).bind(sock)
+    };
     await tagUsers(
-      sock,
+      unformattedSock,
       message,
       participants(groupMetadata)
     );
