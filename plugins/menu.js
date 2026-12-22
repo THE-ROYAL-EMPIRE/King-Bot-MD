@@ -1,6 +1,7 @@
 import { registerCommand, getCommands } from "../lib/command.js";
 import { settings, saveSettings } from "../lib/database.js";
 import { config } from "../config.js";
+import { saveQuotedImage, savedImagePayload } from "../lib/custom-image.js";
 
 const FULL_MENU = String.raw`𓉳
 𝐓𝐇𝐄 𝐑𝐎𝐘𝐀𝐋 𝐄𝐌𝐏𝐈𝐑𝐄 {{ʙᴏᴛɴᴀᴍᴇ}} 🦁⚔️
@@ -787,7 +788,9 @@ async function sendMenu(sock, message, caption) {
   const menuImage = settings.menuImage || "https://raw.githubusercontent.com/THE-ROYAL-EMPIRE/Black-Beast-MD-Bot/main/assets/menu.jpg";
   if (menuImage) {
     try {
-      await sock.sendMessage(jid, { image: { url: menuImage }, caption }, { quoted: message });
+      const image = savedImagePayload(menuImage);
+      if (!image) throw new Error("Saved menu image is unavailable.");
+      await sock.sendMessage(jid, { image, caption }, { quoted: message });
       return;
     } catch (error) {
       console.error("Menu image failed; sending text menu:", error?.message || error);
@@ -856,19 +859,23 @@ registerCommand({
 registerCommand({
   name: "setmenuimage",
   category: "settings",
-  description: "Set the image URL displayed with the menu",
+  description: "Set the menu image by replying to a picture or providing an image URL",
   ownerOnly: true
 }, async ({ sock, message, args = [], isOwner }) => {
   const jid = message.key.remoteJid;
   if (!isOwner) {
-    await sock.sendMessage(jid, { text: "⛔ This command is reserved for the {{BOTNAME}} owner." }, { quoted: message });
+    await sock.sendMessage(jid, { text: "⛔ This command is reserved for the KING BOT owner." }, { quoted: message });
     return;
   }
 
-  // The dispatcher passes the full command in text; args contains only the URL.
   const input = args.join(" ").trim();
   if (!input) {
-    await sock.sendMessage(jid, { text: "Usage: .setmenuimage https://ibb.co/your-image\nYou can use an ImgBB page link or a direct image URL." }, { quoted: message });
+    const saved = await saveQuotedImage(message, "menu-image");
+    settings.menuImage = saved;
+    saveSettings(settings);
+    await sock.sendMessage(jid, {
+      text: "✅ KING BOT menu image saved from the replied picture.\\n\\nSend .menu or .menu2 to preview it."
+    }, { quoted: message });
     return;
   }
 
@@ -876,11 +883,9 @@ registerCommand({
   try {
     const parsed = new URL(input);
     if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Unsupported URL protocol");
-
-    // ImgBB share pages are not image files. Resolve their og:image URL.
     if (parsed.hostname === "ibb.co" || parsed.hostname.endsWith(".ibb.co")) {
       const page = await fetch(parsed.href, {
-        headers: { "user-agent": "Mozilla/5.0 {{BOTNAME}}Bot/3.0" },
+        headers: { "user-agent": "Mozilla/5.0 KingBot/3.0" },
         signal: AbortSignal.timeout(15000)
       });
       if (!page.ok) throw new Error("ImgBB page could not be opened (HTTP " + page.status + ").");
@@ -889,13 +894,11 @@ registerCommand({
         || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
       if (!match?.[1]) throw new Error("ImgBB did not provide a direct image link. Check that the image is public.");
       imageUrl = new URL(match[1].replace(/&amp;/g, "&"), parsed.href).href;
-    } else {
-      imageUrl = parsed.href;
-    }
+    } else imageUrl = parsed.href;
 
     const check = await fetch(imageUrl, {
       method: "GET",
-      headers: { range: "bytes=0-0", "user-agent": "Mozilla/5.0 {{BOTNAME}}Bot/3.0" },
+      headers: { range: "bytes=0-0", "user-agent": "Mozilla/5.0 KingBot/3.0" },
       signal: AbortSignal.timeout(15000)
     });
     const type = check.headers.get("content-type") || "";
@@ -904,7 +907,7 @@ registerCommand({
     }
   } catch (error) {
     await sock.sendMessage(jid, {
-      text: "❌ I couldn't use that menu image link.\n\n" + (error?.message || "Please check the URL and try again.")
+      text: "❌ I couldn't use that menu image.\\n\\n" + (error?.message || "Please check the URL or reply to a picture.")
     }, { quoted: message });
     return;
   }
@@ -912,6 +915,6 @@ registerCommand({
   settings.menuImage = imageUrl;
   saveSettings(settings);
   await sock.sendMessage(jid, {
-    text: "✅ {{BOTNAME}} menu image saved successfully.\n\n🖼️ ImgBB link resolved and checked.\nSend .menu to preview it."
+    text: "✅ KING BOT menu image saved successfully.\\n\\nSend .menu or .menu2 to preview it."
   }, { quoted: message });
 });
