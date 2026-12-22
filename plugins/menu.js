@@ -772,15 +772,15 @@ function menuText(message, sock) {
     "❝ ᴀ ᴋɪɴɢ'ꜱ ꜱᴛʀᴇɴɢᴛʜ ɪꜱ ᴍᴇᴀꜱᴜʀᴇᴅ ʙʏ ʜɪꜱ ʜᴏɴᴏʀ. ❞ ⚔️🦁"
   );
 
-  const compactMenu = lines.join("\\n")
+  const compactMenu = lines.join("\n")
     .replace(/[╭╮╰╯┃┏┓┗┛━─]/g, "")
-    .replace(/\\n{3,}/g, "\\n\\n")
+    .replace(/\n{3,}/g, "\n\n")
     .replace(/𝐓𝐇𝐄 𝐑𝐎𝐘𝐀𝐋 𝐄𝐌𝐏𝐈𝐑𝐄/g, "ᴛʜᴇ ʀᴏʏᴀʟ ᴇᴍᴘɪʀᴇ")
     .replace(/𝐁𝐎𝐓 𝐈𝐍𝐅𝐎𝐑𝐌𝐀𝐓𝐈𝐎𝐍/g, "ʙᴏᴛ ɪɴғᴏ")
     .replace(/𝐂𝐎𝐌𝐌𝐀𝐍𝐃 𝐀𝐑𝐂𝐇𝐈𝐕𝐄/g, "ᴄᴏᴍᴍᴀɴᴅ ᴀʀᴄʜɪᴠᴇ")
     .replace(/𝐂𝐎𝐌𝐌𝐀𝐍𝐃𝐒/g, "ᴄᴏᴍᴍᴀɴᴅs")
     .trim();
-  return compactMenu + "\\n\\n❝ ᴀ ᴋɪɴɢ's ʜᴏɴᴏʀ ɪs ʜɪs ᴛʀᴜᴇ ʟᴇɢᴀᴄʏ. ❞";
+  return compactMenu + "\n\n❝ ᴀ ᴋɪɴɢ's ʜᴏɴᴏʀ ɪs ʜɪs ᴛʀᴜᴇ ʟᴇɢᴀᴄʏ. ❞";
 }
 
 async function sendMenu(sock, message, caption) {
@@ -874,7 +874,7 @@ registerCommand({
     settings.menuImage = saved;
     saveSettings(settings);
     await sock.sendMessage(jid, {
-      text: "✅ KING BOT menu image saved from the replied picture.\\n\\nSend .menu or .menu2 to preview it."
+      text: "✅ KING BOT menu image saved from the replied picture.\n\nSend .menu or .menu2 to preview it."
     }, { quoted: message });
     return;
   }
@@ -907,7 +907,7 @@ registerCommand({
     }
   } catch (error) {
     await sock.sendMessage(jid, {
-      text: "❌ I couldn't use that menu image.\\n\\n" + (error?.message || "Please check the URL or reply to a picture.")
+      text: "❌ I couldn't use that menu image.\n\n" + (error?.message || "Please check the URL or reply to a picture.")
     }, { quoted: message });
     return;
   }
@@ -915,6 +915,6 @@ registerCommand({
   settings.menuImage = imageUrl;
   saveSettings(settings);
   await sock.sendMessage(jid, {
-    text: "✅ KING BOT menu image saved successfully.\\n\\nSend .menu or .menu2 to preview it."
+    text: "✅ KING BOT menu image saved successfully.\n\nSend .menu or .menu2 to preview it."
   }, { quoted: message });
 });
