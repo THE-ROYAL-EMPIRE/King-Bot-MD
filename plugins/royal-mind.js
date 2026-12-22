@@ -112,8 +112,6 @@ export async function handleRoyalMind(sock, message) {
   const now = Date.now();
   if (busy.has(jid) || now - (lastReplyAt.get(jid) || 0) < COOLDOWN_MS) return false;
 
-  const ctx = contextInfo(message);
-  const botNumber = number(sock.user?.id || sock.user?.phoneNumber || "");
   const cleanText = text.replace(/@\d{5,}/g, "").trim();
   if (!cleanText) return false;
   const history = groupHistory(jid);
