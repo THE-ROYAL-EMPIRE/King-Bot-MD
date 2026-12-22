@@ -7,7 +7,7 @@ function reg(name, desc, fn, aliases = []) {
 }
 const frame = s => "╭━━〔 ♛ 𝐏𝐑𝐈𝐍𝐂𝐄 〕━━╮\\n" + String(s) + "\\n\\n      🥀 𓉳 𝐏𝐫𝐢𝐧𝐜𝐞 🥀\\n╰━━━━━━━━━━━━━━╯";
 const groqKey = () => process.env.GROQ_API_KEY;
-const groqModel = () => process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+const groqModel = () => process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 const visionModel = () => process.env.GROQ_VISION_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct";
 const pollinationsKey = () => process.env.POLLINATIONS_API_KEY;
 
