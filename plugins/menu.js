@@ -817,39 +817,45 @@ registerCommand({
   const shortMenu = `♛ 🦁 𝑲𝑰𝑵𝑮 𝑩𝑶𝑻 — 𝑹𝑶𝒀𝑨𝑳 𝑸𝑼𝑰𝑪𝑲 𝑴𝑬𝑵𝑼
 
 ♛ 𝐁𝐎𝐓
-┃ \${prefix}menu
-┃ \${prefix}alive
-┃ \${prefix}ping
-┃ \${prefix}runtime
-┃ \${prefix}owner
-┃ \${prefix}botinfo
+┃ ${prefix}menu
+┃ ${prefix}alive
+┃ ${prefix}ping
+┃ ${prefix}runtime
+┃ ${prefix}owner
+┃ ${prefix}botinfo
 
 ♛ 𝐌𝐄𝐃𝐈𝐀
-┃ \${prefix}sticker
-┃ \${prefix}toimage
-┃ \${prefix}toaudio
-┃ \${prefix}tourl
+┃ ${prefix}sticker
+┃ ${prefix}toimage
+┃ ${prefix}toaudio
+┃ ${prefix}tourl
 
 ♛ 𝐆𝐑𝐎𝐔𝐏
-┃ \${prefix}kick
-┃ \${prefix}add
-┃ \${prefix}promote
-┃ \${prefix}demote
-┃ \${prefix}tagall
-┃ \${prefix}hidetag
+┃ ${prefix}kick
+┃ ${prefix}add
+┃ ${prefix}promote
+┃ ${prefix}demote
+┃ ${prefix}tagall
+┃ ${prefix}hidetag
 
 ♛ 𝐒𝐄𝐓𝐓𝐈𝐍𝐆𝐒
-┃ \${prefix}public
-┃ \${prefix}private
-┃ \${prefix}setprefix
-┃ \${prefix}setmenuimage
+┃ ${prefix}public
+┃ ${prefix}private
+┃ ${prefix}setprefix
+┃ ${prefix}setmenuimage
+┃ ${prefix}setaliveimage
+
+♛ 𝐑𝐎𝐘𝐀𝐋 𝐌𝐈𝐍𝐃
+┃ ${prefix}royalmind on
+┃ ${prefix}royalmind off
+┃ ${prefix}royalmind status
 
 ♛ 𝐒𝐄𝐀𝐑𝐂𝐇 & 𝐀𝐈
-┃ \${prefix}google
-┃ \${prefix}wiki
-┃ \${prefix}weather
-┃ \${prefix}ask
-┃ \${prefix}imagine
+┃ ${prefix}google
+┃ ${prefix}wiki
+┃ ${prefix}weather
+┃ ${prefix}ask
+┃ ${prefix}imagine
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 ⚔️ 𝑹𝒐𝒚𝒂𝒍 𝑶𝒘𝒏𝒆𝒓: 𝑴𝒚 𝑳𝒐𝒓𝒅 👑`;
