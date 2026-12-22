@@ -37,6 +37,7 @@ import {
 import { handleGroupProtection, handleGroupStatusProtection, handleGroupAdminEvent, runGroupSchedules, handleDeletedMessage } from "./plugins/group/protection.js";
 import { trackGroupPresence } from "./lib/group-presence.js";
 import { recordChatMessage } from "./lib/chat-history.js";
+import { handleRoyalMind } from "./plugins/royal-mind.js";
 import { addChattedJid, addSavedContact, importHistorySync } from "./lib/contact-directory.js";
 
 
@@ -932,6 +933,8 @@ async function startKINGBOT() {
 
           if (await handleGroupProtection(sock, message)) continue;
 
+          // ROYAL MIND only handles text messages that explicitly mention or reply to the bot.
+          await handleRoyalMind(sock, message);
 
           await backgroundFeatures(
             sock,
