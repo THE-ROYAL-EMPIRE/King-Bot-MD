@@ -1,0 +1,141 @@
+import { registerCommand } from "../lib/command.js";
+import { settings, saveSettings } from "../lib/database.js";
+
+const histories = new Map();
+const busy = new Set();
+const lastReplyAt = new Map();
+const MAX_HISTORY = 12;
+const COOLDOWN_MS = 7000;
+
+const smallMap = {
+  a:"ᴀ",b:"ʙ",c:"ᴄ",d:"ᴅ",e:"ᴇ",f:"ғ",g:"ɢ",h:"ʜ",i:"ɪ",j:"ᴊ",
+  k:"ᴋ",l:"ʟ",m:"ᴍ",n:"ɴ",o:"ᴏ",p:"ᴘ",q:"ǫ",r:"ʀ",s:"s",t:"ᴛ",
+  u:"ᴜ",v:"ᴠ",w:"ᴡ",x:"x",y:"ʏ",z:"ᴢ"
+};
+function botFont(value) {
+  return String(value ?? "").replace(/[a-z]/gi, c => smallMap[c.toLowerCase()] || c);
+}
+function number(value = "") {
+  return String(value).split("@")[0].split(":")[0].replace(/[^0-9]/g, "");
+}
+function sameJid(a, b) {
+  const x = number(a), y = number(b);
+  return Boolean(x && y && x === y);
+}
+function isEnabled(jid) {
+  return settings.royalMindGroups?.[jid] === true;
+}
+function persist() {
+  saveSettings(settings);
+}
+function plainText(message) {
+  const m = message?.message || {};
+  // Deliberately exclude image/video/document captions, audio, stickers and media.
+  return String(m.conversation || m.extendedTextMessage?.text || "").trim();
+}
+function contextInfo(message) {
+  return message?.message?.extendedTextMessage?.contextInfo || {};
+}
+function isAddressedToBot(message, sock) {
+  const ctx = contextInfo(message);
+  const botIds = [sock.user?.id, sock.user?.lid, sock.user?.phoneNumber, sock.user?.jid].filter(Boolean);
+  const mentioned = Array.isArray(ctx.mentionedJid) && ctx.mentionedJid.some(id => botIds.some(bot => sameJid(id, bot)));
+  const quotedByBot = Boolean(ctx.stanzaId) && botIds.some(bot => sameJid(ctx.participant, bot));
+  return mentioned || quotedByBot;
+}
+function groupHistory(jid) {
+  if (!histories.has(jid)) histories.set(jid, []);
+  return histories.get(jid);
+}
+async function askGroq(history) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) throw new Error("ROYAL MIND needs GROQ_API_KEY in Railway Variables.");
+  const model = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: "Bearer " + key, "content-type": "application/json" },
+    body: JSON.stringify({
+      model,
+      temperature: 0.75,
+      max_tokens: 900,
+      messages: [
+        {
+          role: "system",
+          content: "You are ROYAL MIND, the friendly conversational intelligence inside King Bot. Talk naturally and intelligently like a helpful human in a WhatsApp group. Understand Nigerian English, Pidgin, slang, jokes, everyday conversation, school, business, technology and follow-up questions. Reply in clear, natural English; you may understand Pidgin without mocking it. Be warm, concise but useful, and use emojis sparingly. Do not claim to be human. Do not invent facts. Do not use headings, boxes, decorative frames, royal greetings, or a second signature. Never answer unrelated group chatter; you are only invoked when a member addresses you."
+        },
+        ...history
+      ]
+    }),
+    signal: AbortSignal.timeout(60000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error?.message || "Groq request failed (" + response.status + ").");
+  return String(data.choices?.[0]?.message?.content || "").trim();
+}
+
+registerCommand({
+  name: "royalmind",
+  aliases: ["rmind"],
+  category: "group",
+  description: "Enable, disable or check ROYAL MIND in this group",
+  groupOnly: true,
+  adminOnly: true
+}, async ({ sock, message, args }) => {
+  const jid = message.key.remoteJid;
+  const action = String(args[0] || "status").toLowerCase();
+  settings.royalMindGroups = settings.royalMindGroups || {};
+  if (action === "on" || action === "enable") {
+    settings.royalMindGroups[jid] = true;
+    persist();
+    return sock.sendMessage(jid, { text: botFont("royal mind is now on in this group. tag me or reply to one of my messages to chat.\n\n> royal mind ✓") }, { quoted: message });
+  }
+  if (action === "off" || action === "disable") {
+    delete settings.royalMindGroups[jid];
+    histories.delete(jid);
+    persist();
+    return sock.sendMessage(jid, { text: botFont("royal mind is now off in this group.\n\n> royal mind ✓") }, { quoted: message });
+  }
+  if (action === "status") {
+    return sock.sendMessage(jid, { text: botFont("royal mind status: " + (isEnabled(jid) ? "on" : "off") + "\n\nuse .royalmind on or .royalmind off.\n\n> royal mind ✓") }, { quoted: message });
+  }
+  throw new Error("Usage: .royalmind on | off | status");
+});
+
+export async function handleRoyalMind(sock, message) {
+  const jid = message?.key?.remoteJid || "";
+  if (!jid.endsWith("@g.us") || message.key?.fromMe || !isEnabled(jid)) return false;
+  if (message.message?.audioMessage || message.message?.pttMessage || message.message?.videoMessage ||
+      message.message?.imageMessage || message.message?.documentMessage || message.message?.stickerMessage) return false;
+  const text = plainText(message);
+  if (!text || text.startsWith(".")) return false;
+  if (!isAddressedToBot(message, sock)) return false;
+  const now = Date.now();
+  if (busy.has(jid) || now - (lastReplyAt.get(jid) || 0) < COOLDOWN_MS) return false;
+
+  const ctx = contextInfo(message);
+  const botNumber = number(sock.user?.id || sock.user?.phoneNumber || "");
+  const cleanText = text.replace(/@\d{5,}/g, "").trim();
+  if (!cleanText) return false;
+  const history = groupHistory(jid);
+  busy.add(jid);
+  lastReplyAt.set(jid, now);
+  try {
+    history.push({ role: "user", content: (message.pushName || "Group member") + ": " + cleanText });
+    const answer = await askGroq(history.slice(-MAX_HISTORY));
+    if (!answer) throw new Error("ROYAL MIND returned an empty answer.");
+    history.push({ role: "assistant", content: answer });
+    if (history.length > MAX_HISTORY) history.splice(0, history.length - MAX_HISTORY);
+    const output = botFont(answer.trim()) + "\n\n> ʀᴏʏᴀʟ ᴍɪɴᴅ ✓";
+    const send = sock.sendMessageUnformatted || sock.sendMessage.bind(sock);
+    await send(jid, { text: output }, { quoted: message });
+    return true;
+  } catch (error) {
+    console.log("ROYAL MIND error:", error?.message || error);
+    const send = sock.sendMessageUnformatted || sock.sendMessage.bind(sock);
+    const msg = botFont("sorry, i couldn't answer just now. please try again shortly.") + "\n\n> ʀᴏʏᴀʟ ᴍɪɴᴅ ✓";
+    await send(jid, { text: msg }, { quoted: message }).catch(() => {});
+    return false;
+  } finally {
+    busy.delete(jid);
+  }
+}
