@@ -14,6 +14,8 @@ import {
   settings
 } from "../../lib/database.js";
 
+import { savedImagePayload } from "../../lib/custom-image.js";
+
 
 registerCommand(
   {
@@ -40,11 +42,12 @@ registerCommand(
 
 > “A king leads with honor, and protects with strength.” ⚔️`)
 
-    if (settings.aliveImage) {
+    const image = savedImagePayload(settings.aliveImage);
+    if (image) {
       await sock.sendMessage(
         message.key.remoteJid,
         {
-          image: { url: settings.aliveImage },
+          image,
           caption: text
         },
         { quoted: message }

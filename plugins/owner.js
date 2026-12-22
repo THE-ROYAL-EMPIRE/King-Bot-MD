@@ -2,6 +2,7 @@ import { registerCommand, getCommands, renameCommand } from "../lib/command.js";
 import { config } from "../config.js";
 import { settings, saveSettings } from "../lib/database.js";
 import { getSender, normalizeNumber } from "../lib/message.js";
+import { saveQuotedImage } from "../lib/custom-image.js";
 
 const started=Date.now();
 const reg=(name,description,handler,aliases=[])=>registerCommand({name,aliases,category:"owner",description,ownerOnly:true},handler);
@@ -34,7 +35,11 @@ reg("setalive","Change the alive message",async({sock,message,args})=>{const v=a
 
 reg("setaliveimage","Set the image displayed by .alive",async({sock,message,args})=>{
  const input=args.join(" ").trim();
- if(!input) throw new Error("Usage: .setaliveimage https://ibb.co/your-image");
+ if(!input){
+  const saved=await saveQuotedImage(message,"alive-image");
+  store("aliveImage",saved);
+  return say(sock,message.key.remoteJid,"✅ Alive image saved from the replied picture. It will appear whenever you use .alive.",message);
+ }
  let imageUrl;
  try {
   const parsed=new URL(input);
