@@ -6,7 +6,7 @@ import { settings, saveSettings } from "../../lib/database.js";
 const PROTECTIONS = {
   antilink: "Remove links posted by non-admins",
   antifwd: "Remove forwarded messages",
-  antibot: "Remove bot-like accounts (name/signature heuristic; WhatsApp does not expose a universal bot flag) (name/signature heuristic; WhatsApp does not expose a universal bot flag)",
+  antibot: "Remove senders whose message exposes a non-primary device JID or a clear bot-name signature; WhatsApp does not expose every linked device at join time",
   antigroupmention: "Delete group-wide/mass mentions and warn the sender",
   antispam: "Remove repeated spam",
   antitag: "Block excessive member tagging",
@@ -68,9 +68,27 @@ function kickThreshold(value) {
 function policyFor(jid, key) {
   return settings.groupPolicies?.[jid]?.[key] || { warnings: 3, action: "kick" };
 }
+function collectMessageStrings(value, depth = 0, out = []) {
+  if (depth > 8 || value == null) return out;
+  if (typeof value === "string") {
+    if (value.length <= 5000) out.push(value);
+    return out;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectMessageStrings(item, depth + 1, out);
+    return out;
+  }
+  if (typeof value === "object") {
+    for (const [key, item] of Object.entries(value)) {
+      if (/^(jpegThumbnail|thumbnail|fileSha256|fileEncSha256|mediaKey|directPath|streamingSidecar|waveform|data)$/i.test(key)) continue;
+      collectMessageStrings(item, depth + 1, out);
+    }
+  }
+  return out;
+}
 function cleanText(message) {
   const raw = unwrapMessage(message?.message || {});
-  return getText(raw).trim();
+  return [...new Set([getText(raw), ...collectMessageStrings(raw)].filter(Boolean))].join("\n").trim();
 }
 function hasForwarded(message) {
   const raw = unwrapMessage(message?.message || {});
@@ -78,7 +96,26 @@ function hasForwarded(message) {
 }
 function mentionedJids(message) {
   const raw = unwrapMessage(message?.message || {});
-  return Object.values(raw).flatMap(v => v?.contextInfo?.mentionedJid || []);
+  const found = [];
+  const visit = (value, depth = 0) => {
+    if (!value || typeof value !== "object" || depth > 8) return;
+    if (Array.isArray(value)) return value.forEach(item => visit(item, depth + 1));
+    if (Array.isArray(value.contextInfo?.mentionedJid)) found.push(...value.contextInfo.mentionedJid);
+    for (const child of Object.values(value)) visit(child, depth + 1);
+  };
+  visit(raw);
+  return [...new Set(found)];
+}
+function hasNonPrimaryDeviceJid(message) {
+  // A device-scoped JID is evidence for this message only, not a complete
+  // inventory of the member's linked devices.
+  const candidates = [message?.key?.participant, message?.participant, message?.key?.participantAlt].filter(Boolean);
+  return candidates.some(jid => /:\\s*[1-9]\\d*(?::\\d+)?@/.test(String(jid)));
+}
+function moderationSender(message) {
+  const candidates = [message?.key?.participantAlt, message?.key?.participant, message?.participant].filter(Boolean);
+  const phoneOrLid = candidates.find(jid => /@(s\\.whatsapp\\.net|lid)$/.test(String(jid)));
+  return String(phoneOrLid || candidates[0] || "").replace(/:\\d+(?::\\d+)?(?=@)/, "");
 }
 function participantIds(p) {
   return [p?.id,p?.jid,p?.phoneNumber,p?.lid].filter(Boolean).map(normalizeNumber).filter(Boolean);
@@ -97,8 +134,16 @@ function warningStore(jid) {
   return settings.groupWarnings[jid];
 }
 async function removeMessage(sock, jid, key) {
-  try { await sock.sendMessage(jid, { delete: key }); return true; }
-  catch (error) { console.log("Protection delete failed:", error?.message || error); return false; }
+  const candidates = [key];
+  if (key?.participantAlt && key.participantAlt !== key.participant) candidates.push({ ...key, participant: key.participantAlt });
+  if (key?.participant && /:\\d+(?::\\d+)?@/.test(String(key.participant))) {
+    candidates.push({ ...key, participant: String(key.participant).replace(/:\\d+(?::\\d+)?(?=@)/, "") });
+  }
+  for (const candidate of candidates) {
+    try { await sock.sendMessage(jid, { delete: candidate }); return true; }
+    catch (error) { console.log("Protection delete attempt failed:", error?.message || error); }
+  }
+  return false;
 }
 async function removeMember(sock, jid, sender) {
   try {
@@ -113,6 +158,7 @@ function classify(message, jid, sender, cfg) {
   const raw = unwrapMessage(message.message || {});
   const audio = Boolean(raw.audioMessage || raw.ptvMessage?.audioMessage);
   const botLike = /@bot|\[bot\]/i.test(String(message.pushName || ""));
+  const deviceScoped = hasNonPrimaryDeviceJid(message);
   const badWords = (settings.groupBadWords?.[jid]?.length ? settings.groupBadWords[jid] : (settings.badWords || ["fuck","fucking","shit","bitch","bastard","asshole","motherfucker","dick","pussy","cunt","idiot","stupid"])).map(x => String(x).toLowerCase()).filter(Boolean);
   const bad = badWords.some(word => lower.includes(word));
   const key = jid + "|" + sender;
@@ -127,6 +173,7 @@ function classify(message, jid, sender, cfg) {
   if (cfg.antilink && linkPattern.test(text)) return ["antilink", "posting links"];
   if (cfg.antifwd && hasForwarded(message)) return ["antifwd", "forwarding messages"];
   if (cfg.antiaudio && audio) return ["antiaudio", "sending audio or voice messages"];
+  if (cfg.antibot && deviceScoped) return ["antibot", "sending from a non-primary device identifier exposed by WhatsApp"];
   if (cfg.antibot && botLike) return ["antibot", "using a bot-like account name"];
   if ((cfg.antigroupmention && (/@all\b|@everyone\b/i.test(text) || mentions.length >= 5))) return ["antigroupmention", "mentioning the whole group"];
   if (cfg.antitag && mentions.length >= 6) return ["antitag", "tagging too many members"];
@@ -273,9 +320,7 @@ export async function handleGroupStatusProtection(sock, message) {
   const cfg = groupConfig(groupJid);
   if (cfg.protectionEnabled === false || !cfg.groupStatusOnlyAdmins) return false;
   const participantAlt = String(message.key?.participantAlt || "");
-  const sender = participantAlt.endsWith("@s.whatsapp.net")
-    ? participantAlt
-    : message.key?.participant || message.participant || message.key?.participantAlt || payload?.extendedTextMessage?.contextInfo?.participant;
+  const sender = moderationSender(message) || payload?.extendedTextMessage?.contextInfo?.participant;
   if (!sender) return false;
   const metadata = await sock.groupMetadata(groupJid).catch(() => null);
   if (!metadata || isAdmin(metadata, sender)) return false;
@@ -303,7 +348,7 @@ export async function handleGroupStatusProtection(sock, message) {
 
 export async function handleGroupProtection(sock, message) {
   const jid = message?.key?.remoteJid;
-  const sender = message?.key?.participant;
+  const sender = moderationSender(message);
   if (!jid?.endsWith("@g.us") || !sender || message.key.fromMe || !message.message) return false;
   if (groupStatusPayload(message)) return false;
   const cfg = groupConfig(jid);
