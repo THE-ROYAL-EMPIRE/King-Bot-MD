@@ -110,23 +110,12 @@ function hasNonPrimaryDeviceJid(message) {
   // A device-scoped JID is evidence for this message only, not a complete
   // inventory of the member's linked devices.
   const candidates = [message?.key?.participant, message?.participant, message?.key?.participantAlt].filter(Boolean);
-  return candidates.some(jid => /:\\s*[1-9]\\d*(?::\\d+)?@/.test(String(jid)));
+  return candidates.some(jid => /:\s*[1-9]\d*(?::\d+)?@/.test(String(jid)));
 }
 function moderationSender(message) {
   const candidates = [message?.key?.participantAlt, message?.key?.participant, message?.participant].filter(Boolean);
-  const phoneOrLid = candidates.find(jid => /@(s\\.whatsapp\\.net|lid)$/.test(String(jid)));
-  return String(phoneOrLid || candidates[0] || "").replace(/:\\d+(?::\\d+)?(?=@)/, "");
-}
-function participantIds(p) {
-  return [p?.id,p?.jid,p?.phoneNumber,p?.lid].filter(Boolean).map(normalizeNumber).filter(Boolean);
-}
-function isAdmin(meta, jid) {
-  const n = normalizeNumber(jid);
-  return (meta?.participants || []).some(p => p.admin && participantIds(p).includes(n));
-}
-function botIsAdmin(meta, sock) {
-  const ids = [sock.user?.id,sock.user?.lid,sock.user?.phoneNumber,sock.user?.jid].filter(Boolean).map(normalizeNumber);
-  return (meta?.participants || []).some(p => p.admin && participantIds(p).some(id => ids.includes(id)));
+  const phoneOrLid = candidates.find(jid => /@(s\.whatsapp\.net|lid)$/.test(String(jid)));
+  return String(phoneOrLid || candidates[0] || "").replace(/:\d+(?::\d+)?(?=@)/, "");
 }
 function warningStore(jid) {
   settings.groupWarnings ||= {};
@@ -136,8 +125,8 @@ function warningStore(jid) {
 async function removeMessage(sock, jid, key) {
   const candidates = [key];
   if (key?.participantAlt && key.participantAlt !== key.participant) candidates.push({ ...key, participant: key.participantAlt });
-  if (key?.participant && /:\\d+(?::\\d+)?@/.test(String(key.participant))) {
-    candidates.push({ ...key, participant: String(key.participant).replace(/:\\d+(?::\\d+)?(?=@)/, "") });
+  if (key?.participant && /:\d+(?::\d+)?@/.test(String(key.participant))) {
+    candidates.push({ ...key, participant: String(key.participant).replace(/:\d+(?::\d+)?(?=@)/, "") });
   }
   for (const candidate of candidates) {
     try { await sock.sendMessage(jid, { delete: candidate }); return true; }
