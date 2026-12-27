@@ -567,6 +567,66 @@ registerCommand(
     )
 );
 
+registerCommand(
+  {
+    name: "kickprefix",
+    aliases: ["kickcode", "kickcountry"],
+    category: "group",
+    groupOnly: true,
+    adminOnly: true,
+    botAdminOnly: true,
+    description: "Remove non-admin members whose phone numbers start with a country code"
+  },
+  async ({ sock, message, args, groupMetadata }) => {
+    const jid = message.key.remoteJid;
+    const prefixes = [...new Set(args.join(" ").split(/[ ,]+/).map(value => {
+      const digits = value.replace(/[^0-9]/g, "");
+      return digits.startsWith("00") ? digits.slice(2) : digits;
+    }).filter(value => value.length >= 1 && value.length <= 4))];
+    if (!prefixes.length) return reply(sock, message, "Usage: .kickprefix 234 OR .kickprefix 234,96,99");
+
+    const meta = groupMetadata || await sock.groupMetadata(jid);
+    const people = participants(meta);
+    const botIds = [sock.user?.id, sock.user?.jid, sock.user?.phoneNumber, sock.user?.lid].filter(Boolean).map(String);
+    const protectedMember = person => {
+      const ids = [person.id, person.jid, person.phoneNumber, person.lid].filter(Boolean).map(String);
+      return Boolean(person.admin) || ids.some(id => botIds.includes(id));
+    };
+    const phoneOf = person => {
+      const candidates = [person.phoneNumber, person.id, person.jid].filter(Boolean).map(String);
+      const phoneJid = candidates.find(value => value.endsWith("@s.whatsapp.net"));
+      const bare = phoneJid || candidates.find(value => /^\\+?\\d{7,15}$/.test(value)) || "";
+      return bare.split("@")[0].replace(/:\\d+(?::\\d+)?$/, "").replace(/\\D/g, "");
+    };
+    const targets = people.filter(person => {
+      if (protectedMember(person)) return false;
+      const number = phoneOf(person);
+      return number && prefixes.some(code => number.startsWith(code));
+    });
+    if (!targets.length) return reply(sock, message, "No removable non-admin members matched: +" + prefixes.join(", +") + ".");
+
+    const removed = [], failed = [];
+    for (let i = 0; i < targets.length; i += 10) {
+      const batch = targets.slice(i, i + 10);
+      try {
+        const result = await sock.groupParticipantsUpdate(jid, batch.map(person => person.id), "remove");
+        for (let j = 0; j < batch.length; j++) {
+          const status = result?.[j]?.status;
+          if (status === 200 || status === "200") removed.push(batch[j].id);
+          else failed.push(batch[j].id);
+        }
+      } catch { failed.push(...batch.map(person => person.id)); }
+    }
+    await sock.sendMessage(jid, { text: [
+      "🛡️ Country-code moderation",
+      "Matched: +" + prefixes.join(", +"),
+      "Removed: " + removed.length,
+      "Failed: " + failed.length,
+      "Admins and King Bot were protected."
+    ].join("\n") }, { quoted: message });
+  }
+);
+
 
 registerCommand(
   {
