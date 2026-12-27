@@ -114,8 +114,9 @@ function hasNonPrimaryDeviceJid(message) {
 }
 function moderationSender(message) {
   const candidates = [message?.key?.participantAlt, message?.key?.participant, message?.participant].filter(Boolean);
-  const phoneOrLid = candidates.find(jid => /@(s\.whatsapp\.net|lid)$/.test(String(jid)));
-  return String(phoneOrLid || candidates[0] || "").replace(/:\d+(?::\d+)?(?=@)/, "");
+  const sender = candidates.find(jid => /@s\.whatsapp\.net$/.test(String(jid))) ||
+    candidates.find(jid => /@lid$/.test(String(jid))) || candidates[0] || "";
+  return String(sender).replace(/:\d+(?::\d+)?(?=@)/, "");
 }
 function warningStore(jid) {
   settings.groupWarnings ||= {};
@@ -261,8 +262,12 @@ registerCommand({ name: "resetgroupwarns", category: "protection", description: 
 
 
 function groupStatusPayload(message) {
-  const root = message?.message || {};
-  return root.groupStatusMessageV2?.message || root.groupStatusMessageV2 || null;
+  const root = unwrapMessage(message?.message || {});
+  return root.groupStatusMessageV2?.message ||
+    root.groupStatusMessageV2 ||
+    root.groupStatusMessage?.message ||
+    root.groupStatusMessage ||
+    null;
 }
 
 async function revokeGroupStatus(sock, groupJid, message) {
