@@ -595,8 +595,8 @@ registerCommand(
     const phoneOf = person => {
       const candidates = [person.phoneNumber, person.id, person.jid].filter(Boolean).map(String);
       const phoneJid = candidates.find(value => value.endsWith("@s.whatsapp.net"));
-      const bare = phoneJid || candidates.find(value => /^\\+?\\d{7,15}$/.test(value)) || "";
-      return bare.split("@")[0].replace(/:\\d+(?::\\d+)?$/, "").replace(/\\D/g, "");
+      const bare = phoneJid || candidates.find(value => /^\+?\d{7,15}$/.test(value)) || "";
+      return bare.split("@")[0].replace(/:\d+(?::\d+)?$/, "").replace(/\D/g, "");
     };
     const targets = people.filter(person => {
       if (protectedMember(person)) return false;
@@ -626,7 +626,6 @@ registerCommand(
     ].join("\n") }, { quoted: message });
   }
 );
-
 
 registerCommand(
   {
