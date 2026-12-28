@@ -118,6 +118,40 @@ function moderationSender(message) {
     candidates.find(jid => /@lid$/.test(String(jid))) || candidates[0] || "";
   return String(sender).replace(/:\d+(?::\d+)?(?=@)/, "");
 }
+function participantIds(participant) {
+  return [
+    participant?.id,
+    participant?.jid,
+    participant?.phoneNumber,
+    participant?.lid
+  ].filter(Boolean).map(normalizeNumber).filter(Boolean);
+}
+
+function isAdmin(metadata, jid) {
+  const targetIds = new Set([String(jid || ""), normalizeNumber(jid)].filter(Boolean));
+  return (metadata?.participants || []).some(participant => {
+    const admin = participant.admin === "admin" ||
+      participant.admin === "superadmin" ||
+      Boolean(participant.admin);
+    return admin && participantIds(participant).some(id => targetIds.has(id));
+  });
+}
+
+function botIsAdmin(metadata, sock) {
+  const botIds = new Set([
+    sock.user?.id,
+    sock.user?.jid,
+    sock.user?.phoneNumber,
+    sock.user?.lid
+  ].filter(Boolean).map(normalizeNumber).filter(Boolean));
+  return (metadata?.participants || []).some(participant => {
+    const admin = participant.admin === "admin" ||
+      participant.admin === "superadmin" ||
+      Boolean(participant.admin);
+    return admin && participantIds(participant).some(id => botIds.has(id));
+  });
+}
+
 function warningStore(jid) {
   settings.groupWarnings ||= {};
   settings.groupWarnings[jid] ||= {};
