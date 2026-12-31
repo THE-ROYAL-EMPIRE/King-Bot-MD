@@ -880,7 +880,7 @@ registerCommand(
       await new Promise(resolve => setTimeout(resolve, 350));
     }
 
-    await reply(sock, message, "✅ *PERSONAL TAG COMPLETE*\nGroup: " + (targetGroup.subject || "Selected group") + "\nMembers: " + mentionJids.length + "\nMessages sent: " + sent + (failed ? "\nFailed: " + failed : ""));
+    // Deliberately send no completion reply: only the ptag messages appear in the target group.
   }
 );
 
