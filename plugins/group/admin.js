@@ -847,7 +847,7 @@ registerCommand(
 
     if (!targetJid && !body) {
       const lines = groups.map(group =>
-        "*" + (group.subject || "Unnamed group") + "*\n` .ptag <your message> " + group.id + "`".replace("` ", "`")
+        "*" + (group.subject || "Unnamed group") + "*\n`.ptag <your message> " + group.id + "`"
       );
       const header = "📋 *SELECT A GROUP FOR .ptag*\n━━━━━━━━━━━━━━━━━━━━\n> In a group: *" + groups.length + "*\n\n_Copy a line, type your message where shown, and send it back here — the result is delivered inside that group._\n\n";
       return reply(sock, message, header + lines.join("\n\n"));
