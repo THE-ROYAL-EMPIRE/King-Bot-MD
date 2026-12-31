@@ -871,7 +871,7 @@ registerCommand(
       const mentionId = normalizeNumber(jid) || jid.split("@")[0];
       try {
         await send.call(sock, message.key.remoteJid, {
-          text: body + "\\n\\n@"+mentionId,
+          text: body + "\n\n@"+mentionId,
           mentions: [jid]
         });
         sent++;
@@ -884,9 +884,9 @@ registerCommand(
     await reply(
       sock,
       message,
-      "✅ Personal tag finished.\\nMembers targeted: " + mentionJids.length +
-      "\\nMessages sent: " + sent +
-      (failed ? "\\nFailed: " + failed : "")
+      "✅ Personal tag finished.\nMembers targeted: " + mentionJids.length +
+      "\nMessages sent: " + sent +
+      (failed ? "\nFailed: " + failed : "")
     );
   }
 );
