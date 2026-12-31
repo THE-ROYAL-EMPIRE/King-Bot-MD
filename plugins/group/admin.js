@@ -828,66 +828,59 @@ registerCommand(
     name: "ptag",
     aliases: ["personaltag"],
     category: "group",
-    groupOnly: true,
-    adminOnly: true,
-    description: "Send a personalised message mentioning each group member separately"
+    ownerOnly: true,
+    description: "Choose a group and send a personalised mention message to its members"
   },
 
-  async ({
-    sock,
-    message,
-    args,
-    groupMetadata
-  }) => {
-    const body = args.join(" ").trim();
-    if (!body) {
-      return reply(
-        sock,
-        message,
-        "Usage: .ptag Your message here"
+  async ({ sock, rawSock, message, args }) => {
+    const sendSock = rawSock || sock;
+    const allGroups = await sendSock.groupFetchAllParticipating();
+    const groups = Object.values(allGroups || {})
+      .filter(group => group?.id && group.id.endsWith("@g.us"))
+      .sort((a, b) => String(a.subject || "").localeCompare(String(b.subject || "")));
+
+    if (!groups.length) return reply(sock, message, "No joined groups were found.");
+
+    const lastArg = args[args.length - 1] || "";
+    const targetJid = /^\d+(?:-\d+)?@g\.us$/i.test(lastArg) ? lastArg : "";
+    const body = (targetJid ? args.slice(0, -1) : args).join(" ").trim();
+
+    if (!targetJid && !body) {
+      const lines = groups.map(group =>
+        "*" + (group.subject || "Unnamed group") + "*\n` .ptag <your message> " + group.id + "`".replace("` ", "`")
       );
+      const header = "📋 *SELECT A GROUP FOR .ptag*\n━━━━━━━━━━━━━━━━━━━━\n> In a group: *" + groups.length + "*\n\n_Copy a line, type your message where shown, and send it back here — the result is delivered inside that group._\n\n";
+      return reply(sock, message, header + lines.join("\n\n"));
     }
 
-    const people = participants(groupMetadata);
-    const mentionJids = [
-      ...new Set(
-        people
-          .map(person => person.id)
-          .filter(jid => typeof jid === "string" && jid.includes("@"))
-      )
-    ];
+    if (!targetJid) return reply(sock, message, "Usage: .ptag <your message> <group-id>\nSend .ptag with no message to see your group list.");
+    if (!body) return reply(sock, message, "Please add a message before the group ID.\nExample: .ptag Hello everyone ❤️ " + targetJid);
 
-    if (!mentionJids.length) {
-      return reply(sock, message, "No group members were found to mention.");
-    }
+    const targetGroup = groups.find(group => group.id === targetJid);
+    if (!targetGroup) return reply(sock, message, "That group ID was not found among the groups King Bot has joined.");
 
-    const send = sock.sendMessageUnformatted || sock.sendMessage;
+    const metadata = await sendSock.groupMetadata(targetJid);
+    const mentionJids = [...new Set((metadata?.participants || [])
+      .map(person => person.id || person.jid || person.phoneNumber)
+      .filter(jid => typeof jid === "string" && jid.includes("@")))];
+    if (!mentionJids.length) return reply(sock, message, "No mentionable members were found in that group.");
+
     let sent = 0;
     let failed = 0;
-
-    // Send one message per participant, with only that participant in
-    // the mentions array. This avoids exposing a visible list of all IDs.
+    const unformattedSend = sendSock.sendMessageUnformatted || sendSock.sendMessage;
     for (const jid of mentionJids) {
       const mentionId = normalizeNumber(jid) || jid.split("@")[0];
       try {
-        await send.call(sock, message.key.remoteJid, {
-          text: body + "\n\n@"+mentionId,
-          mentions: [jid]
-        });
+        await unformattedSend.call(sendSock, targetJid, { text: body + "\n\n@" + mentionId, mentions: [jid] });
         sent++;
-      } catch {
+      } catch (error) {
         failed++;
+        console.log("ptag send failed:", error?.message || error);
       }
-      await new Promise(resolve => setTimeout(resolve, 250));
+      await new Promise(resolve => setTimeout(resolve, 350));
     }
 
-    await reply(
-      sock,
-      message,
-      "✅ Personal tag finished.\nMembers targeted: " + mentionJids.length +
-      "\nMessages sent: " + sent +
-      (failed ? "\nFailed: " + failed : "")
-    );
+    await reply(sock, message, "✅ *PERSONAL TAG COMPLETE*\nGroup: " + (targetGroup.subject || "Selected group") + "\nMembers: " + mentionJids.length + "\nMessages sent: " + sent + (failed ? "\nFailed: " + failed : ""));
   }
 );
 
