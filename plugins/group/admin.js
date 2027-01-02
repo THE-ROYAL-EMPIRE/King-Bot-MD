@@ -483,51 +483,35 @@ ${text}`,
 );
 
 
-async function participantAction(
-  action,
-  success,
-  context
-) {
+async function participantAction(action, success, context) {
+  const { sock, message, args, groupMetadata } = context;
+  const jid = message.key.remoteJid;
 
-  const {
-    sock,
-    message,
-    args
-  } =
-    context;
-
-
-  const target =
-    await resolveTarget(
-      sock,
-      message,
-      args
-    );
-
-
-  if (!target) {
-
-    return reply(
-      sock,
-      message,
-
-      "❌ Reply, mention, or provide a WhatsApp number."
-    );
+  if (action === "remove" && /^\\d{1,3}$/.test(String(args[0] || "")) && !getContext(message)?.mentionedJid?.length && !getContext(message)?.participant) {
+    const requested = Math.min(200, Math.max(1, Number(args[0])));
+    const meta = groupMetadata || await sock.groupMetadata(jid);
+    const botIds = [sock.user?.id, sock.user?.jid, sock.user?.phoneNumber, sock.user?.lid].filter(Boolean).map(normalizeNumber);
+    const targets = participants(meta).filter(p => !p.admin && !botIds.includes(normalizeNumber(p.id))).slice(0, requested);
+    let removed = 0;
+    for (let i = 0; i < targets.length; i += 10) {
+      const batch = targets.slice(i, i + 10);
+      try {
+        const result = await sock.groupParticipantsUpdate(jid, batch.map(p => p.id), "remove");
+        removed += (result || []).filter(x => x.status === 200 || x.status === "200").length;
+      } catch {}
+    }
+    return reply(sock, message, "Successfully kicked " + removed + " members 😭");
   }
 
-
-  await sock.groupParticipantsUpdate(
-    message.key.remoteJid,
-    [target],
-    action
-  );
-
-
-  await reply(
-    sock,
-    message,
-    success
-  );
+  const target = await resolveTarget(sock, message, args);
+  if (!target) return reply(sock, message, "Reply, mention, or provide a WhatsApp number.");
+  if (action === "remove") {
+    await reply(sock, message, "Hey @"+normalizeNumber(target)+", you are so annoying 🤧\nBye, use the door 🚪\nDon't DM me ooo 🧏");
+  }
+  const result = await sock.groupParticipantsUpdate(jid, [target], action);
+  const status = result?.[0]?.status;
+  if (status !== 200 && status !== "200") return reply(sock, message, "I couldn't complete that action. Check that King Bot is a group admin.");
+  return reply(sock, message, success);
 }
 
 
