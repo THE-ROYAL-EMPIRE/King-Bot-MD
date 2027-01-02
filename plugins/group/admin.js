@@ -825,68 +825,6 @@ registerCommand(
 
 registerCommand(
   {
-    name: "ptag",
-    aliases: ["personaltag"],
-    category: "group",
-    ownerOnly: true,
-    description: "Choose a group and send a personalised mention message to its members"
-  },
-
-  async ({ sock, rawSock, message, args }) => {
-    const sendSock = rawSock || sock;
-    const allGroups = await sendSock.groupFetchAllParticipating();
-    const groups = Object.values(allGroups || {})
-      .filter(group => group?.id && group.id.endsWith("@g.us"))
-      .sort((a, b) => String(a.subject || "").localeCompare(String(b.subject || "")));
-
-    if (!groups.length) return reply(sock, message, "No joined groups were found.");
-
-    const lastArg = args[args.length - 1] || "";
-    const targetJid = /^\d+(?:-\d+)?@g\.us$/i.test(lastArg) ? lastArg : "";
-    const body = (targetJid ? args.slice(0, -1) : args).join(" ").trim();
-
-    if (!targetJid && !body) {
-      const lines = groups.map(group =>
-        "*" + (group.subject || "Unnamed group") + "*\n`.ptag <your message> " + group.id + "`"
-      );
-      const header = "📋 *SELECT A GROUP FOR .ptag*\n━━━━━━━━━━━━━━━━━━━━\n> In a group: *" + groups.length + "*\n\n_Copy a line, type your message where shown, and send it back here — the result is delivered inside that group._\n\n";
-      return reply(sock, message, header + lines.join("\n\n"));
-    }
-
-    if (!targetJid) return reply(sock, message, "Usage: .ptag <your message> <group-id>\nSend .ptag with no message to see your group list.");
-    if (!body) return reply(sock, message, "Please add a message before the group ID.\nExample: .ptag Hello everyone ❤️ " + targetJid);
-
-    const targetGroup = groups.find(group => group.id === targetJid);
-    if (!targetGroup) return reply(sock, message, "That group ID was not found among the groups King Bot has joined.");
-
-    const metadata = await sendSock.groupMetadata(targetJid);
-    const mentionJids = [...new Set((metadata?.participants || [])
-      .map(person => person.id || person.jid || person.phoneNumber)
-      .filter(jid => typeof jid === "string" && jid.includes("@")))];
-    if (!mentionJids.length) return reply(sock, message, "No mentionable members were found in that group.");
-
-    let sent = 0;
-    let failed = 0;
-    const unformattedSend = sendSock.sendMessageUnformatted || sendSock.sendMessage;
-    for (const jid of mentionJids) {
-      const mentionId = normalizeNumber(jid) || jid.split("@")[0];
-      try {
-        await unformattedSend.call(sendSock, targetJid, { text: body + "\n\n@" + mentionId, mentions: [jid] });
-        sent++;
-      } catch (error) {
-        failed++;
-        console.log("ptag send failed:", error?.message || error);
-      }
-      await new Promise(resolve => setTimeout(resolve, 350));
-    }
-
-    // Deliberately send no completion reply: only the ptag messages appear in the target group.
-  }
-);
-
-
-registerCommand(
-  {
     name: "tagadmins",
     category: "group",
     groupOnly: true
