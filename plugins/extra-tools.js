@@ -3,6 +3,8 @@ import { settings, saveSettings } from "../lib/database.js";
 import { reply } from "../lib/message.js";
 import { downloadMediaMessage } from "@whiskeysockets/baileys";
 import sharp from "sharp";
+import { spawn } from "node:child_process";
+import ffmpegPath from "ffmpeg-static";
 import { config } from "../config.js";
 
 const exists = n => getCommands().some(c => c.name === n || c.aliases?.includes(n));
@@ -45,7 +47,36 @@ reg("mich-meme","image processing","Add a meme caption to a replied image",async
 function safeUrl(s){let u;try{u=new URL(s)}catch{throw new Error("Enter a valid http(s) URL.");}if(!["http:","https:"].includes(u.protocol))throw new Error("Only http(s) URLs are allowed.");if(["localhost","127.0.0.1","0.0.0.0","::1"].includes(u.hostname)||/^10\.|^192\.168\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\./.test(u.hostname))throw new Error("Private/local addresses are blocked.");return u;}
 function calc(s){s=String(s||"").replace(/,/g,"").trim();if(!s||s.length>100||!/^[0-9+\-*/().%\s]+$/.test(s))throw new Error("Use numbers and + - * / % and parentheses only.");const t=s.match(/\d+(?:\.\d+)?|[()+\-*/%]/g)||[];if(t.join("")!==s.replace(/\s/g,""))throw new Error("Invalid expression.");let i=0;function expr(){let v=term();while(t[i]==="+"||t[i]==="-"){let o=t[i++],r=term();v=o==="+"?v+r:v-r;}return v;}function term(){let v=factor();while(["*","/","%"].includes(t[i])){let o=t[i++],r=factor();if((o==="/"||o==="%")&&r===0)throw new Error("Cannot divide by zero.");v=o==="*"?v*r:o==="/"?v/r:v%r;}return v;}function factor(){if(t[i]==="+"){i++;return factor();}if(t[i]==="-"){i++;return -factor();}if(t[i]==="("){i++;let v=expr();if(t[i++]!==")")throw new Error("Missing ).");return v;}let n=Number(t[i++]);if(!Number.isFinite(n))throw new Error("Invalid expression.");return n;}let v=expr();if(i!==t.length||!Number.isFinite(v))throw new Error("Invalid expression.");return v;}
 reg("calc","utility","Safely calculate a math expression",async({sock,message,text})=>reply(sock,message,"🧮 "+text+" = "+calc(text)),["calculator"]);
-reg("say","utility","Convert text to speech",async({sock,message,text})=>{const t=String(text||"").trim();if(!t||t.length>180)throw new Error("Usage: .say text (max 180 characters).");const u="https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q="+encodeURIComponent(t),r=await fetch(u,{signal:AbortSignal.timeout(20000),headers:{"User-Agent":"Mozilla/5.0"}});if(!r.ok)throw new Error("Speech provider unavailable.");const b=Buffer.from(await r.arrayBuffer());return sock.sendMessage(message.key.remoteJid,{audio:b,mimetype:"audio/mpeg",ptt:true},{quoted:message});},["tts","speak"]);
+async function toVoiceNote(input) {
+  if (!ffmpegPath) throw new Error("FFmpeg is unavailable on this host.");
+  return new Promise((resolve, reject) => {
+    const proc = spawn(ffmpegPath, ["-hide_banner","-loglevel","error","-i","pipe:0","-vn","-c:a","libopus","-b:a","48k","-vbr","on","-f","ogg","pipe:1"], {stdio:["pipe","pipe","pipe"]});
+    const chunks = [];
+    let err = "";
+    proc.stdout.on("data", chunk => chunks.push(chunk));
+    proc.stderr.on("data", chunk => { err += chunk.toString(); });
+    proc.on("error", reject);
+    proc.on("close", code => code === 0 ? resolve(Buffer.concat(chunks)) : reject(new Error("Audio conversion failed: " + err.slice(-300))));
+    proc.stdin.end(input);
+  });
+}
+reg("say","utility","Convert text to an ElevenLabs WhatsApp voice note",async({sock,message,text})=>{
+  const t=String(text||"").trim();
+  if(!t||t.length>500)throw new Error("Usage: .say text (max 500 characters).");
+  const key=process.env.ELEVENLABS_API_KEY;
+  if(!key)throw new Error("Set ELEVENLABS_API_KEY in Railway Variables to enable ElevenLabs voice notes.");
+  const voice=process.env.ELEVENLABS_VOICE_ID||"21m00Tcm4TlvDq8ikWAM";
+  const r=await fetch("https://api.elevenlabs.io/v1/text-to-speech/"+encodeURIComponent(voice)+"/stream?output_format=mp3_44100_128",{
+    method:"POST",headers:{"xi-api-key":key,"Content-Type":"application/json","Accept":"audio/mpeg"},
+    body:JSON.stringify({text:t,model_id:process.env.ELEVENLABS_MODEL_ID||"eleven_multilingual_v2",voice_settings:{stability:0.48,similarity_boost:0.78}}),
+    signal:AbortSignal.timeout(45000)
+  });
+  if(!r.ok){const detail=(await r.text()).slice(0,300);throw new Error("ElevenLabs failed ("+r.status+"): "+detail);}
+  const mp3=Buffer.from(await r.arrayBuffer());
+  if(!mp3.length)throw new Error("ElevenLabs returned empty audio.");
+  const ogg=await toVoiceNote(mp3);
+  return sock.sendMessage(message.key.remoteJid,{audio:ogg,mimetype:"audio/ogg; codecs=opus",ptt:true},{quoted:message});
+},["tts","speak"]);
 reg("translate","utility","Translate text to a language",async({sock,message,args,text})=>{const lang=(args[0]||"en").toLowerCase(),input=String(text||"").replace(/^\S+\s*/,"").trim();if(!input)throw new Error("Usage: .translate language-code text");const u="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl="+encodeURIComponent(lang)+"&dt=t&q="+encodeURIComponent(input),r=await fetch(u,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw new Error("Translation service unavailable.");const d=await r.json();return reply(sock,message,(d[0]||[]).map(x=>x?.[0]||"").join("")+"\nDetected: "+(d[2]||"unknown"));},["tr"]);
 reg("timezone","utility","Show time in a timezone",async({sock,message,args})=>{const z=args.join(" ")||"Africa/Lagos";try{return reply(sock,message,z+"\n"+new Intl.DateTimeFormat("en-NG",{timeZone:z,dateStyle:"full",timeStyle:"long"}).format(new Date()));}catch{throw new Error("Unknown timezone. Example: .timezone Africa/Lagos");}});
 reg("morse","utility","Encode/decode Morse code",async({sock,message,args,text})=>{const map={a:".-",b:"-...",c:"-.-.",d:"-..",e:".",f:"..-.",g:"--.",h:"....",i:"..",j:".---",k:"-.-",l:".-..",m:"--",n:"-.",o:"---",p:".--.",q:"--.-",r:".-.",s:"...",t:"-",u:"..-",v:"...-",w:".--",x:"-..-",y:"-.--",z:"--..","0":"-----","1":".----","2":"..---","3":"...--","4":"....-","5":".....","6":"-....","7":"--...","8":"---..","9":"----.","?":"..--..",".":".-.-.-",",":"--..--"},rev=Object.fromEntries(Object.entries(map).map(([k,v])=>[v,k]));if(args[0]?.toLowerCase()==="decode")return reply(sock,message,args.slice(1).join(" ").split(" / ").map(w=>w.trim().split(/\s+/).map(c=>rev[c]||"?").join("")).join(" "));return reply(sock,message,String(text||"").toLowerCase().split("").map(c=>c===" "?"/":map[c]||"").filter(Boolean).join(" ")||"Usage: .morse text");},["morsecode"]);
