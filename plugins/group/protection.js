@@ -1,6 +1,6 @@
 import { registerCommand } from "../../lib/command.js";
 import { generateWAMessageFromContent, proto } from "@whiskeysockets/baileys";
-import { reply, getText, normalizeNumber, unwrapMessage } from "../../lib/message.js";
+import { reply, getText, normalizeNumber, unwrapMessage, formatKingBotText } from "../../lib/message.js";
 import { settings, saveSettings } from "../../lib/database.js";
 
 const PROTECTIONS = {
@@ -175,6 +175,24 @@ async function removeMember(sock, jid, sender) {
     return Array.isArray(result) && result.some(x => x.status === 200 || x.status === "200");
   } catch (error) { console.log("Protection kick failed:", error?.message || error); return false; }
 }
+function hasGroupWideMention(message) {
+  const raw = unwrapMessage(message?.message || {});
+  const seen = new Set();
+  const visit = (value, depth = 0) => {
+    if (!value || typeof value !== "object" || depth > 10 || seen.has(value)) return false;
+    seen.add(value);
+    if (Array.isArray(value)) return value.some(item => visit(item, depth + 1));
+    for (const [key, child] of Object.entries(value)) {
+      if (/group.?mentions?|mentioned.?everyone|everyone.?mention|mention.?all/i.test(key)) {
+        if (child === true || (Array.isArray(child) && child.length > 0) || (child && typeof child === "object")) return true;
+      }
+      if (visit(child, depth + 1)) return true;
+    }
+    return false;
+  };
+  return /@all\\b|@everyone\\b/i.test(cleanText(message)) || visit(raw);
+}
+
 function classify(message, jid, sender, cfg) {
   const text = cleanText(message);
   const lower = text.toLowerCase();
@@ -370,7 +388,7 @@ export async function handleGroupStatusProtection(sock, message) {
     "⚠️ Warning: " + count + "/" + limit
   ];
   if (count >= limit) lines.push(kicked ? "⛔ You have been removed from the group for repeated Group Status posting." : "⛔ Kick failed. KING BOT must be a group admin.");
-  await sock.sendMessage(groupJid, { text: lines.join("\n"), mentions: [sender] });
+  await sock.sendMessage(groupJid, { text: formatKingBotText(lines.join("\n")), mentions: [sender] });
   return true;
 }
 
@@ -408,7 +426,7 @@ export async function handleGroupProtection(sock, message) {
     "⚠️ Warning: " + count + "/" + (Math.max(1, Number(policy.warnings) || 3))
   ];
   if (count >= Math.max(1, Number(policy.warnings) || 3)) lines.push(kicked ? "⛔ You have been removed from the group after repeated violations." : "⛔ Removal failed. KING BOT must be a group admin.");
-  await sock.sendMessage(jid, { text: lines.join("\n"), mentions: [sender] });
+  await sock.sendMessage(jid, { text: formatKingBotText(lines.join("\n")), mentions: [sender] });
   return true;
 }
 
