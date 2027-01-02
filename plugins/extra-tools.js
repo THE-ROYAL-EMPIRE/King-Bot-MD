@@ -88,6 +88,5 @@ reg("reset","utility","Reset a game only when a game plugin is active",async({so
 reg("listcmd","utility","List registered bot commands",async({sock,message})=>reply(sock,message,"🧩 Registered commands: "+getCommands().length+"\n"+getCommands().map(c=>"."+c.name).sort().join(", ")));
 reg("setcmd","utility","Rename an existing command",async({sock,message,args})=>reply(sock,message,"Use .command "+args.join(" ")+" to rename a command."));
 reg("delcmd","utility","Restore a renamed command",async({sock,message,args})=>{const active=(args[0]||"").toLowerCase().replace(/^\./,"");const entry=Object.entries(settings.commandNames||{}).find(([,v])=>v===active);if(!entry)throw new Error("That command is not currently renamed.");delete settings.commandNames[entry[0]];saveSettings(settings);return reply(sock,message,"Restored ."+entry[0]+" to its original command name.");});
-reg("online","utility","Show bot online status",async({sock,message})=>reply(sock,message,"🟢 King Bot is online."));
 reg("sessioninfo","utility","Show safe session status",async({sock,message})=>reply(sock,message,"Connected account: "+(sock.user?.id?.split(":")[0]||"unknown")+"\nPrivate session keys are not displayed."));
 reg("status","utility","Show bot runtime status",async({sock,message})=>reply(sock,message,"🟢 Online | "+Math.floor(process.uptime())+" seconds uptime."));
