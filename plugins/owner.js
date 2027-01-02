@@ -7,7 +7,7 @@ import { saveQuotedImage } from "../lib/custom-image.js";
 const started=Date.now();
 const reg=(name,description,handler,aliases=[])=>registerCommand({name,aliases,category:"owner",description,ownerOnly:true},handler);
 const jidOf=(n)=>String(n||"").replace(/[^0-9]/g,"")+"@s.whatsapp.net";
-const say=(sock,jid,text,quoted)=>sock.sendMessage(jid,{text:String(text??"")+"\n\n╭━━〔 ♛ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 〕━━╮\n┃ ⚔️ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 🦁\n╰━━━━━━━━━━━━━━╯"},{quoted});
+const say=(sock,jid,text,quoted)=>sock.sendMessage(jid,{text:String(text??"")},{quoted});
 const store=(key,value)=>{settings[key]=value;saveSettings(settings);};
 function quotedInfo(message){
  const m=message.message||{};
