@@ -302,7 +302,7 @@ registerCommand(
       await reply(
         sock,
         message,
-        "❌ Profile picture unavailable."
+        "Sorry, I couldn't find a profile picture for this contact. 😔"
       );
     }
   }
