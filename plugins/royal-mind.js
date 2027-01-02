@@ -89,16 +89,16 @@ registerCommand({
   if (action === "on" || action === "enable") {
     settings.royalMindGroups[jid] = true;
     persist();
-    return sock.sendMessage(jid, { text: botFont("royal mind is now on in this group. tag me or reply to one of my messages to chat.\n\n> royal mind ✓") }, { quoted: message });
+    return sock.sendMessage(jid, { text: botFont("royal mind is now on in this group. tag me or reply to one of my messages to chat.") }, { quoted: message });
   }
   if (action === "off" || action === "disable") {
     delete settings.royalMindGroups[jid];
     histories.delete(jid);
     persist();
-    return sock.sendMessage(jid, { text: botFont("royal mind is now off in this group.\n\n> royal mind ✓") }, { quoted: message });
+    return sock.sendMessage(jid, { text: botFont("royal mind is now off in this group.") }, { quoted: message });
   }
   if (action === "status") {
-    return sock.sendMessage(jid, { text: botFont("royal mind status: " + (isEnabled(jid) ? "on" : "off") + "\n\nuse .royalmind on or .royalmind off.\n\n> royal mind ✓") }, { quoted: message });
+    return sock.sendMessage(jid, { text: botFont("royal mind status: " + (isEnabled(jid) ? "on" : "off") + "\n\nuse .royalmind on or .royalmind off.") }, { quoted: message });
   }
   throw new Error("Usage: .royalmind on | off | status");
 });
