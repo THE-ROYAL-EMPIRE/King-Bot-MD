@@ -158,7 +158,7 @@ async function acceptRequests(c, requested = null) {
   }
   if (accepted) {
     const welcome = "Welcome guys 🤭🥹\\nIf you are among this " + accepted + " please\\nDrop your 👇🫢\\nNAME 🍧📛\\nPICTURE/VIDEO 🥹\\nLOCATION 🥶\\n.... Don't be shy";
-    await c.sock.sendMessage(jid, { text: welcome }, { quoted: c.message });
+    await c.sock.sendMessage(jid, { text: formatKingBotText(welcome) }, { quoted: c.message });
   }
   return reply(c.sock, c.message, "Accepted " + accepted + " join request(s).");
 }
