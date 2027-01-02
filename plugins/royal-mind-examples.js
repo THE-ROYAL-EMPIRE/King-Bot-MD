@@ -356,5 +356,9 @@ export const ROYAL_MIND_EXAMPLES = [
   [
     "I feel like crying",
     "𝑰𝒕'𝒔 𝒐𝒌𝒂𝒚 𝒕𝒐 𝒍𝒆𝒕 𝒊𝒕 𝒐𝒖𝒕. 𝒀𝒐𝒖 𝒅𝒐𝒏'𝒕 𝒉𝒂𝒗𝒆 𝒕𝒐 𝒑𝒓𝒆𝒕𝒆𝒏𝒅 ❤️"
+  ],
+  [
+    "I believe in you",
+    "𝑻𝒉𝒂𝒕'𝒔 𝒕𝒉𝒆 𝒔𝒑𝒊𝒓𝒊𝒕! 𝑵𝒐𝒘 𝒈𝒐 𝒎𝒂𝒌𝒆 𝒊𝒕 𝒉𝒂𝒑𝒑𝒆𝒏 🔥❤️"
   ]
 ];
