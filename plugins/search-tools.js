@@ -1,5 +1,9 @@
 import { registerCommand, getCommands } from "../lib/command.js";
 import { reply } from "../lib/message.js";
+import { spawn } from "node:child_process";
+import ffmpegPath from "ffmpeg-static";
+import youtubeDl from "youtube-dl-exec";
+import yts from "yt-search";
 
 const has=n=>getCommands().some(c=>c.name===n||c.aliases?.includes(n));
 function reg(name,desc,fn,aliases=[]){if(!has(name)&&!aliases.some(has))registerCommand({name,aliases,category:"search",description:desc},fn);}
@@ -30,19 +34,64 @@ reg("news","Search recent news headlines",async({sock,message,text})=>{const s=n
 reg("randomfact","Get a random fact",async({sock,message})=>{const d=await json("https://uselessfacts.jsph.pl/api/v2/facts/random?language=en");return send(sock,message,"🧠 RANDOM FACT\n"+d.text);},["rfact","mfact"]);
 reg("numberfact","Get a number fact",async({sock,message,text})=>{const n=need(text,".numberfact 42");const d=await get("http://numbersapi.com/"+q(n)+"/trivia");return send(sock,message,"🔢 NUMBER FACT\n"+await d.text());});
 reg("asteroid","NASA near-Earth asteroid information",async({sock,message})=>{const d=await json("https://api.nasa.gov/neo/rest/v1/feed?api_key=DEMO_KEY");const all=Object.values(d.near_earth_objects||{}).flat().slice(0,6);return send(sock,message,"☄️ NEAR-EARTH OBJECTS\n"+all.map(a=>a.name+" — "+a.close_approach_data?.[0]?.close_approach_date+" • "+(a.is_potentially_hazardous_asteroid?"Potentially hazardous":"No hazard flag")).join("\n"));});
-reg("play","Search for a song and send its playable preview",async({sock,message,text})=>{
+async function toWhatsAppAudio(input) {
+  if (!ffmpegPath) throw new Error("FFmpeg is unavailable on this host.");
+  return new Promise((resolve, reject) => {
+    const ff = spawn(ffmpegPath, ["-hide_banner","-loglevel","error","-i","pipe:0","-vn","-c:a","libopus","-b:a","96k","-vbr","on","-f","ogg","pipe:1"]);
+    const chunks = [];
+    let error = "";
+    let size = 0;
+    ff.stdout.on("data", chunk => {
+      size += chunk.length;
+      if (size > 25 * 1024 * 1024) ff.kill("SIGKILL");
+      else chunks.push(chunk);
+    });
+    ff.stderr.on("data", chunk => { error += chunk.toString(); });
+    ff.on("error", reject);
+    ff.on("close", code => code === 0 && chunks.length
+      ? resolve(Buffer.concat(chunks))
+      : reject(new Error(error.trim() || "Audio conversion failed.")));
+    ff.stdin.end(input);
+  });
+}
+async function downloadYouTubeAudio(url) {
+  const proc = youtubeDl.exec(url, {
+    format: "bestaudio/best",
+    output: "-",
+    noPlaylist: true,
+    noWarnings: true,
+    quiet: true,
+    maxFilesize: "25M"
+  }, { timeout: 120000 });
+  const chunks = [];
+  let size = 0;
+  proc.stdout.on("data", chunk => {
+    size += chunk.length;
+    if (size > 25 * 1024 * 1024) proc.cancel();
+    else chunks.push(chunk);
+  });
+  await proc;
+  if (!chunks.length) throw new Error("YouTube did not return an audio stream.");
+  return Buffer.concat(chunks);
+}
+reg("play","Search YouTube and send the song as WhatsApp audio",async({sock,message,text})=>{
   const term=need(text,".play artist - song title");
   await send(sock,message,"🔎 Searching for "+term+"...");
-  const d=await json("https://itunes.apple.com/search?term="+q(term)+"&entity=song&limit=10");
-  const tracks=(d.results||[]).filter(x=>x.previewUrl);
-  if(!tracks.length)throw new Error("No playable preview was found. Try the exact artist and song title.");
+  const results=await yts(term);
+  const videos=(results.videos||[]).filter(v=>v.videoId&&v.seconds>0&&v.seconds<=900);
+  if(!videos.length)throw new Error("No suitable song found. Try the exact artist and title.");
   const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-  const wanted=norm(term);
-  const track=tracks.find(x=>norm(x.trackName+" "+x.artistName).includes(wanted))||tracks.find(x=>wanted.split(" ").filter(w=>w.length>2).every(w=>norm(x.trackName+" "+x.artistName).includes(w)))||tracks[0];
-  const audio=await get(track.previewUrl);
-  const bytes=Buffer.from(await audio.arrayBuffer());
-  if(!bytes.length||bytes.length>12*1024*1024)throw new Error("The audio preview is empty or too large.");
-  return sock.sendMessage(message.key.remoteJid,{audio:bytes,mimetype:"audio/mp4",fileName:(track.trackName||"song")+" - "+(track.artistName||"artist")+".m4a",ptt:false},{quoted:message});
+  const words=norm(term).split(" ").filter(w=>w.length>2);
+  const track=videos.find(v=>words.every(w=>norm(v.title).includes(w)))||videos[0];
+  const source=await downloadYouTubeAudio("https://www.youtube.com/watch?v="+track.videoId);
+  const audio=await toWhatsAppAudio(source);
+  if(!audio.length||audio.length>25*1024*1024)throw new Error("The song is too large to send on WhatsApp.");
+  return sock.sendMessage(message.key.remoteJid,{
+    audio,
+    mimetype:"audio/ogg; codecs=opus",
+    fileName:(track.title||"song").replace(/[\\/:*?"<>|]/g,"_")+".ogg",
+    ptt:false
+  },{quoted:message});
 },["music"]);
 reg("musicinfo","Search music tracks",async({sock,message,text})=>{const s=need(text,".musicinfo song or artist"),d=await json("https://itunes.apple.com/search?term="+q(s)+"&entity=song&limit=7");return send(sock,message,"🎵 MUSIC SEARCH\n"+d.results.map(x=>x.trackName+" — "+x.artistName+"\nAlbum: "+x.collectionName+"\n"+x.trackViewUrl).join("\n\n")||"No tracks found.");});
 reg("wallpaper","Find wallpaper images",async({sock,message,text})=>{const s=need(text,".wallpaper theme"),url="https://www.google.com/search?tbm=isch&q="+q(s+" wallpaper");return send(sock,message,"🖼️ WALLPAPER SEARCH — "+s+"\nOpen image results: "+url+"\nFor licensed Pixabay results, configure PIXABAY_API_KEY.");});
