@@ -204,7 +204,7 @@ registerCommand(
       return reply(
         sock,
         message,
-        "🔓 Group opened."
+        "The group is open now. Everyone can chat! 😊"
       );
     }
 
@@ -222,7 +222,7 @@ registerCommand(
       return reply(
         sock,
         message,
-        "🔒 Group closed."
+        "The group is closed for members now. ❤️"
       );
     }
 
@@ -352,7 +352,7 @@ registerCommand(
     await reply(
       sock,
       message,
-      "✅ Invitation sent."
+      "Done! I've sent the group invitation. 😊"
     );
   }
 );
@@ -546,7 +546,7 @@ registerCommand(
   context =>
     participantAction(
       "remove",
-      "✅ Member removed.",
+      "That member has been removed from the group.",
       context
     )
 );
@@ -883,7 +883,7 @@ registerCommand(
     await reply(
       sock,
       message,
-      "✅ Group description updated."
+      "The group description has been updated. 🥰"
     );
   }
 );
