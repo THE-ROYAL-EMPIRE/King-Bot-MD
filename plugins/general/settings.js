@@ -32,7 +32,7 @@ registerCommand(
       return reply(
         sock,
         message,
-        "❌ Owner only."
+        "Sorry bby, only the bot owner can change this setting. ❤️"
       );
     }
 
@@ -67,7 +67,7 @@ registerCommand(
       sock,
       message,
 
-      `👁️ Auto Status View: *${value.toUpperCase()}*`
+      `Done bby! Auto status viewing is now ${value}. 🥰`
     );
   }
 );
@@ -92,7 +92,7 @@ registerCommand(
       return reply(
         sock,
         message,
-        "❌ Owner only."
+        "Sorry bby, only the bot owner can change this setting. ❤️"
       );
     }
 
@@ -127,7 +127,7 @@ registerCommand(
       sock,
       message,
 
-      `💖 Auto Status React: *${value.toUpperCase()}*`
+      `All set! Auto status reactions are now ${value}. ❤️`
     );
   }
 );
@@ -152,7 +152,7 @@ registerCommand(
       return reply(
         sock,
         message,
-        "❌ Owner only."
+        "Sorry bby, only the bot owner can change this setting. ❤️"
       );
     }
 
@@ -192,7 +192,7 @@ Examples:
       sock,
       message,
 
-      `🎭 Status emoji: *${settings.statusEmoji}*`
+      `Your status reaction emoji is now ${settings.statusEmoji}. 💕`
     );
   }
 );
