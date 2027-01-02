@@ -142,7 +142,28 @@ reg("setgcpp","Set group photo from a replied image",async c=>{
 },{adminOnly:true,botAdminOnly:true});
 reg("delgcpp","Remove group photo",async c=>{await c.sock.removeProfilePicture(c.message.key.remoteJid);return reply(c.sock,c.message,"🗑️ Group photo removed.");},{adminOnly:true,botAdminOnly:true});
 reg("getlink","Get this group's invite link",async c=>{const code=await c.sock.groupInviteCode(c.message.key.remoteJid);return reply(c.sock,c.message,"🔗 https://chat.whatsapp.com/"+code);},{adminOnly:true,botAdminOnly:true});
-reg("acceptall","Accept all pending group join requests",async c=>{const pending=await c.sock.groupRequestParticipantsList(c.message.key.remoteJid);if(!pending?.length)return reply(c.sock,c.message,"No pending join requests.");const ids=pending.map(p=>p.jid||p.id).filter(Boolean);await c.sock.groupRequestParticipantsUpdate(c.message.key.remoteJid,ids,"approve");return reply(c.sock,c.message,"✅ Approved "+ids.length+" request(s).");},{adminOnly:true,botAdminOnly:true});
+async function acceptRequests(c, requested = null) {
+  const jid = c.message.key.remoteJid;
+  const pending = await c.sock.groupRequestParticipantsList(jid);
+  if (!pending?.length) return reply(c.sock, c.message, "No pending join requests.");
+  const ids = pending.map(p => p.jid || p.id).filter(Boolean).slice(0, requested == null ? undefined : requested);
+  if (!ids.length) return reply(c.sock, c.message, "No valid pending requests found.");
+  let accepted = 0;
+  for (let i = 0; i < ids.length; i += 10) {
+    const batch = ids.slice(i, i + 10);
+    try {
+      const result = await c.sock.groupRequestParticipantsUpdate(jid, batch, "approve");
+      accepted += Array.isArray(result) ? result.filter(x => x.status === 200 || x.status === "200").length : batch.length;
+    } catch (error) { console.log("Join request approval failed:", error?.message || error); }
+  }
+  if (accepted) {
+    const welcome = "Welcome guys 🤭🥹\\nIf you are among this " + accepted + " please\\nDrop your 👇🫢\\nNAME 🍧📛\\nPICTURE/VIDEO 🥹\\nLOCATION 🥶\\n.... Don't be shy";
+    await c.sock.sendMessage(jid, { text: welcome }, { quoted: c.message });
+  }
+  return reply(c.sock, c.message, "Accepted " + accepted + " join request(s).");
+}
+reg("acceptall","Accept all pending group join requests and welcome them",c=>acceptRequests(c),{adminOnly:true,botAdminOnly:true});
+reg("accept","Accept a number of pending join requests: .accept 16",async c=>{const count=Number(c.args[0]);if(!Number.isInteger(count)||count<1)return reply(c.sock,c.message,"Usage: .accept 16");return acceptRequests(c,count);},{adminOnly:true,botAdminOnly:true});
 reg("rejectall","Reject all pending group join requests",async c=>{const pending=await c.sock.groupRequestParticipantsList(c.message.key.remoteJid);if(!pending?.length)return reply(c.sock,c.message,"No pending join requests.");const ids=pending.map(p=>p.jid||p.id).filter(Boolean);await c.sock.groupRequestParticipantsUpdate(c.message.key.remoteJid,ids,"reject");return reply(c.sock,c.message,"✅ Rejected "+ids.length+" request(s).");},{adminOnly:true,botAdminOnly:true});
 reg("gcinfo","Show detailed group information",async c=>{const m=await metaOf(c.sock,c.message,c.groupMetadata);const admins=(m.participants||[]).filter(p=>p.admin).length;return reply(c.sock,c.message,"👥 GROUP INFO\n📛 "+m.subject+"\n👤 Members: "+m.participants.length+"\n👑 Admins: "+admins+"\n🆔 "+m.id+"\n📝 "+(m.desc||"No description"));});
 reg("mention","Mention a specific member",async c=>{const ids=await targetJids(c.sock,c.message,c.args);if(!ids.length)throw new Error("Mention/reply to a member or provide a number.");const body=c.args.filter(x=>!/^\+?\d{7,}$/.test(x)).join(" ")||"Hello";return c.sock.sendMessage(c.message.key.remoteJid,{text:body+" "+ids.map(normalizeNumber).map(n=>"@"+n).join(" "),mentions:ids},{quoted:c.message});});
