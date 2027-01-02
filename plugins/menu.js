@@ -141,7 +141,7 @@ registerCommand({
     settings.menuImage = saved;
     saveSettings(settings);
     await sock.sendMessage(jid, {
-      text: "✅ KING BOT menu image saved from the replied picture.\n\nSend .menu or .menu2 to preview it."
+      text: "✅ Your menu picture is saved, bby! 🥰\nSend .menu or .menu2 to see how it looks."
     }, { quoted: message });
     return;
   }
@@ -174,7 +174,7 @@ registerCommand({
     }
   } catch (error) {
     await sock.sendMessage(jid, {
-      text: "❌ I couldn't use that menu image.\n\n" + (error?.message || "Please check the URL or reply to a picture.")
+      text: "❌ I couldn't save that picture, bby. 😔\n\n" + (error?.message || "Please check the URL or reply to a picture.")
     }, { quoted: message });
     return;
   }
@@ -182,6 +182,6 @@ registerCommand({
   settings.menuImage = imageUrl;
   saveSettings(settings);
   await sock.sendMessage(jid, {
-    text: "✅ KING BOT menu image saved successfully.\n\nSend .menu or .menu2 to preview it."
+    text: "✅ Your menu picture has been updated successfully! 🥰\nSend .menu or .menu2 to see it."
   }, { quoted: message });
 });
