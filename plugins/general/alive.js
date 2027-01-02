@@ -31,7 +31,7 @@ registerCommand(
 
     const text =
 (settings.aliveText ||
-`At your command, My Lord. 👑🦁 I am online and ready.
+`Heyyy, I'm here! 🥰 Your King Bot is online and ready for you.
 
 ⚡ Version: ${config.VERSION}
 🌐 Mode: ${settings.mode}
@@ -40,7 +40,7 @@ registerCommand(
 🦾 Auto Status React: ${settings.autoReactStatus ? "ON" : "OFF"}
 🎭 Status Emoji: ${settings.statusEmoji}
 
-> “A king leads with honor, and protects with strength.” ⚔️`)
+Hope you're having a lovely day! ❤️`)
 
     const image = savedImagePayload(settings.aliveImage);
     if (image) {
