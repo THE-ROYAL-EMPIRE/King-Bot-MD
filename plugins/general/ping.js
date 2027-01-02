@@ -26,7 +26,7 @@ registerCommand(
     await reply(
       sock,
       message,
-      "🏓 Testing..."
+      "𝑳𝒆𝒕 𝒎𝒆 𝒄𝒉𝒆𝒄𝒌 𝒉𝒐𝒘 𝒇𝒂𝒔𝒕 𝑰 𝒂𝒎... 🥰"
     );
 
     const speed =
