@@ -31,13 +31,9 @@ registerCommand(
       sock,
       message,
 
-`🟢 *${config.BOT_NAME}*
+`${connected ? "Hey, I'm online and connected! 🥰" : "I'm offline at the moment. 😔"}
 
-${connected ? "✅ ONLINE" : "❌ OFFLINE"}
-
-📡 WhatsApp: ${connected ? "Connected" : "Disconnected"}
-⚡ Status: Running
-🪼 KING BOT MD`
+WhatsApp: ${connected ? "Connected" : "Disconnected"} ❤️`
     );
   }
 );
