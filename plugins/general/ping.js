@@ -35,7 +35,7 @@ registerCommand(
     await reply(
       sock,
       message,
-      `🏓 *PONG!*\n\n⚡ ${speed}ms`
+      `Pong! 🏓\nI'm responding in ${speed}ms ⚡`
     );
   }
 );
