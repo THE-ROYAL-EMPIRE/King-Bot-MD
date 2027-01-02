@@ -49,7 +49,7 @@ registerCommand(
     await reply(
       sock,
       message,
-      `⏱️ *Runtime*\n\n${formatTime(
+      `I've been up and running for ${formatTime(
         process.uptime()
       )}`
     );
