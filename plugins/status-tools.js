@@ -137,9 +137,9 @@ register("mutestatus", "Pause or resume automatic status viewing and reactions",
     "\n\nAutomatic status views and reactions are now " + (mode === "on" ? "paused." : "active."));
 }, true);
 
-register("sharp", "Enhance a replied image for sharper clarity", async ({ sock, message }) => {
+register("sharpen", "Enhance a replied image for sharper clarity", async ({ sock, message }) => {
   const media = await getQuotedMedia(message);
-  if (media.type !== "image") throw new Error("Reply to an image, not a video, with .sharp.");
+  if (media.type !== "image") throw new Error("Reply to an image, not a video, with .sharpen.");
   const output = await sharp(media.buffer)
     .rotate()
     .normalise()
