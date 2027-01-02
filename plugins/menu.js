@@ -705,84 +705,37 @@ function menuText(message, sock) {
   const botNumber = String(sock?.user?.id || "").split("@")[0].split(":")[0] || config.PHONE_NUMBER || "Not linked";
   const host = process.env.PTERODACTYL ? "Pterodactyl" : process.env.RAILWAY_ENVIRONMENT ? "Railway" : "Node.js";
   const prefix = settings.prefix || config.PREFIX || ".";
-  const commands = getCommands();
   const categories = new Map();
-  const alternatives = [];
-
-  for (const command of commands) {
+  for (const command of getCommands()) {
     const category = String(command.category || "general").toUpperCase();
     if (!categories.has(category)) categories.set(category, []);
     categories.get(category).push(command);
-    if (Array.isArray(command.aliases) && command.aliases.length) {
-      alternatives.push({ name: command.name, aliases: command.aliases });
-    }
   }
-
   const lines = [
-    "𓉳",
-    `𝐓𝐇𝐄 𝐑𝐎𝐘𝐀𝐋 𝐄𝐌𝐏𝐈𝐑𝐄 ${settings.botName || config.BOT_NAME || "KING BOT"} 🦁⚔️`,
-    "━━━━━━━━━━━━━━━━━━━━━━━━━━",
+    "The Royal Empire",
     "",
-    "╭━━━〔 ♛ 𝐁𝐎𝐓 𝐈𝐍𝐅𝐎𝐑𝐌𝐀𝐓𝐈𝐎𝐍 ☠️〕━━━╮",
-    "┃",
-    `┃ ♛ 𝐕𝐄𝐑𝐒𝐈𝐎𝐍   » ${config.VERSION || "3.0.0"}`,
-    "┃ ♛ 𝐑𝐎𝐘𝐀𝐋 𝐎𝐖𝐍𝐄𝐑 » 𝐌𝐘 𝐋𝐎𝐑𝐃 👑",
-    `┃ ♛ 𝐔𝐒𝐄𝐑      » ${settings.botName || config.BOT_NAME || "KING BOT"}`,
-    `┃ ♛ 𝐁𝐎𝐓       » ${botNumber}`,
-    `┃ ♛ 𝐑𝐔𝐍𝐓𝐈𝐌𝐄   » ${runtime()}`,
-    `┃ ♛ 𝐌𝐎𝐃𝐄      » ${String(settings.mode || config.MODE || "public").toUpperCase()}`,
-    `┃ ♛ 𝐏𝐑𝐄𝐅𝐈𝐗    » ${prefix}`,
-    `┃ ♛ 𝐒𝐓𝐀𝐓𝐔𝐒    » ${jid.endsWith("@g.us") ? "Group Chat" : "Private Chat"}`,
-    `┃ ♛ 𝐇𝐎𝐒𝐓      » ${host}`,
-    `┃ ♛ 𝐏𝐋𝐀𝐓𝐅𝐎𝐑𝐌  » ${process.platform === "linux" ? "Linux" : process.platform}`,
-    "┃",
-    "┃ ♛ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 • 𝐑𝐎𝐘𝐀𝐋 𝐄𝐌𝐏𝐈𝐑𝐄 🦁",
+    "Bot information",
+    "Version: " + (config.VERSION || "3.0.0"),
+    "Owner: My Lord",
+    "Bot: " + botNumber,
+    "Runtime: " + runtime(),
+    "Mode: " + String(settings.mode || config.MODE || "public").toUpperCase(),
+    "Prefix: " + prefix,
+    "Chat: " + (jid.endsWith("@g.us") ? "Group" : "Private"),
+    "Host: " + host,
+    "Platform: " + process.platform,
     "",
-    "╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯",
-    "",
-    "👑⚔️ 𝐊𝐈𝐍𝐆 𝐁𝐎𝐓 • 𝐂𝐎𝐌𝐌𝐀𝐍𝐃 𝐀𝐑𝐂𝐇𝐈𝐕𝐄 ⚔️👑",
-    "",
-    "ᴘᴏᴡᴇʀ • ᴄᴏɴᴛʀᴏʟ • ɪɴᴛᴇʟʟɪɢᴇɴᴄᴇ",
-    ""
+    "Commands"
   ];
-
   for (const [category, entries] of [...categories.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-    lines.push(`╭━━〔 ♛ 𝐂𝐎𝐌𝐌𝐀𝐍𝐃𝐒 • ${category} ⚜️〕━━╮`);
+    lines.push("", category);
     for (const command of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-      lines.push(`┃ ♛ ${prefix}${command.name}`);
+      lines.push(prefix + command.name);
     }
-    lines.push("╰━━━━━━━━━━━━━━━━━━━━━━╯", "");
   }
-
-  if (alternatives.length) {
-    lines.push("╭━━〔 ♛ 𝐃𝐔𝐏𝐋𝐈𝐂𝐀𝐓𝐄 / 𝐀𝐋𝐓𝐄𝐑𝐍𝐀𝐓𝐄 𝐂𝐎𝐌𝐌𝐀𝐍𝐃𝐒 ⚜️〕━━╮");
-    for (const item of alternatives.sort((a, b) => a.name.localeCompare(b.name))) {
-      lines.push(`┃ ♛ ${prefix}${item.name} / ${item.aliases.map(alias => prefix + alias).join(" / ")}`);
-    }
-    lines.push("╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯", "");
-  }
-
-  lines.push(
-    "━━━━━━━━━━━━━━━━━━━━━━━━━━",
-    "♛ 𝐏𝐎𝐖𝐄𝐑𝐄𝐃 𝐁𝐘",
-    "ᴋɪɴɢ ʙᴏᴛ • 𝐑𝐎𝐘𝐀𝐋 🦁",
-    "━━━━━━━━━━━━━━━━━━━━━━━━━━",
-    "",
-    `▶ ᴛʏᴘᴇ ${prefix}menu2 ғᴏʀ ᴀ ꜱʜᴏʀᴛᴇʀ ᴍᴇɴᴜ`,
-    "❝ ᴀ ᴋɪɴɢ'ꜱ ꜱᴛʀᴇɴɢᴛʜ ɪꜱ ᴍᴇᴀꜱᴜʀᴇᴅ ʙʏ ʜɪꜱ ʜᴏɴᴏʀ. ❞ ⚔️🦁"
-  );
-
-  const compactMenu = lines.join("\n")
-    .replace(/[╭╮╰╯┃┏┓┗┛━─]/g, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .replace(/𝐓𝐇𝐄 𝐑𝐎𝐘𝐀𝐋 𝐄𝐌𝐏𝐈𝐑𝐄/g, "ᴛʜᴇ ʀᴏʏᴀʟ ᴇᴍᴘɪʀᴇ")
-    .replace(/𝐁𝐎𝐓 𝐈𝐍𝐅𝐎𝐑𝐌𝐀𝐓𝐈𝐎𝐍/g, "ʙᴏᴛ ɪɴғᴏ")
-    .replace(/𝐂𝐎𝐌𝐌𝐀𝐍𝐃 𝐀𝐑𝐂𝐇𝐈𝐕𝐄/g, "ᴄᴏᴍᴍᴀɴᴅ ᴀʀᴄʜɪᴠᴇ")
-    .replace(/𝐂𝐎𝐌𝐌𝐀𝐍𝐃𝐒/g, "ᴄᴏᴍᴍᴀɴᴅs")
-    .trim();
-  return compactMenu + "\n\n❝ ᴀ ᴋɪɴɢ's ʜᴏɴᴏʀ ɪs ʜɪs ᴛʀᴜᴇ ʟᴇɢᴀᴄʏ. ❞";
+  lines.push("", "Type " + prefix + "menu2 for the shorter menu.");
+  return lines.join("\n");
 }
-
 async function sendMenu(sock, message, caption) {
   const jid = message.key.remoteJid;
   const menuImage = settings.menuImage || "https://raw.githubusercontent.com/THE-ROYAL-EMPIRE/Black-Beast-MD-Bot/main/assets/menu.jpg";
@@ -814,51 +767,48 @@ registerCommand({
   description: "Show a shorter {{BOTNAME}} menu"
 }, async ({ sock, message }) => {
   const prefix = settings.prefix || config.PREFIX || ".";
-  const shortMenu = `♛ 🦁 𝑲𝑰𝑵𝑮 𝑩𝑶𝑻 — 𝑹𝑶𝒀𝑨𝑳 𝑸𝑼𝑰𝑪𝑲 𝑴𝑬𝑵𝑼
+  const shortMenu = `King Bot - Quick Menu
 
-♛ 𝐁𝐎𝐓
-┃ ${prefix}menu
-┃ ${prefix}alive
-┃ ${prefix}ping
-┃ ${prefix}runtime
-┃ ${prefix}owner
-┃ ${prefix}botinfo
+Bot
+${prefix}menu
+${prefix}alive
+${prefix}ping
+${prefix}runtime
+${prefix}owner
+${prefix}botinfo
 
-♛ 𝐌𝐄𝐃𝐈𝐀
-┃ ${prefix}sticker
-┃ ${prefix}toimage
-┃ ${prefix}toaudio
-┃ ${prefix}tourl
+Media
+${prefix}sticker
+${prefix}toimage
+${prefix}toaudio
+${prefix}tourl
 
-♛ 𝐆𝐑𝐎𝐔𝐏
-┃ ${prefix}kick
-┃ ${prefix}add
-┃ ${prefix}promote
-┃ ${prefix}demote
-┃ ${prefix}tagall
-┃ ${prefix}hidetag
+Group
+${prefix}kick
+${prefix}add
+${prefix}promote
+${prefix}demote
+${prefix}tagall
+${prefix}hidetag
 
-♛ 𝐒𝐄𝐓𝐓𝐈𝐍𝐆𝐒
-┃ ${prefix}public
-┃ ${prefix}private
-┃ ${prefix}setprefix
-┃ ${prefix}setmenuimage
-┃ ${prefix}setaliveimage
+Settings
+${prefix}public
+${prefix}private
+${prefix}setprefix
+${prefix}setmenuimage
+${prefix}setaliveimage
 
-♛ 𝐑𝐎𝐘𝐀𝐋 𝐌𝐈𝐍𝐃
-┃ ${prefix}royalmind on
-┃ ${prefix}royalmind off
-┃ ${prefix}royalmind status
+Royal Mind
+${prefix}royalmind on
+${prefix}royalmind off
+${prefix}royalmind status
 
-♛ 𝐒𝐄𝐀𝐑𝐂𝐇 & 𝐀𝐈
-┃ ${prefix}google
-┃ ${prefix}wiki
-┃ ${prefix}weather
-┃ ${prefix}ask
-┃ ${prefix}imagine
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━
-⚔️ 𝑹𝒐𝒚𝒂𝒍 𝑶𝒘𝒏𝒆𝒓: 𝑴𝒚 𝑳𝒐𝒓𝒅 👑`;
+Search and AI
+${prefix}google
+${prefix}wiki
+${prefix}weather
+${prefix}ask
+${prefix}imagine`;
   await sendMenu(sock, message, shortMenu.replace(/\{\{BOTNAME\}\}/g, settings.botName || config.BOT_NAME || "KING BOT"));
 });
 
