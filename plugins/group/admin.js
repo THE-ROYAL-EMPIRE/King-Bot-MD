@@ -678,7 +678,8 @@ const TAG_EMOJIS = [
 async function tagUsers(
   sock,
   message,
-  people
+  people,
+  text = "🌺"
 ) {
   const mentionJids = [
     ...new Set(
@@ -697,7 +698,7 @@ async function tagUsers(
   await sock.sendMessage(
     message.key.remoteJid,
     {
-      text: flower + "...",
+      text: text === "🌺" ? flower : text,
       mentions: mentionJids
     }
   );
@@ -744,7 +745,7 @@ registerCommand(
     category: "group",
     groupOnly: true,
     adminOnly: true,
-    description: "Mention all group members silently with one flower emoji"
+    description: "Mention all group members with Come out ooo"
   },
 
   async ({
@@ -758,7 +759,8 @@ registerCommand(
     await tagUsers(
       unformattedSock,
       message,
-      participants(groupMetadata)
+      participants(groupMetadata),
+      "Come out ooo 👀"
     );
   }
 );
@@ -785,16 +787,11 @@ registerCommand(
       );
 
 
-    const text =
-      args.join(" ").trim() ||
-      "📢 Attention everyone";
-
-
     await tagUsers(
       sock,
       message,
       people,
-      text
+      "🌺"
     );
   }
 );
