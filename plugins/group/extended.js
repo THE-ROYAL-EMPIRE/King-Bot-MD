@@ -105,7 +105,7 @@ reg("resetwarns", "Clear all warnings in this group", async c => {
   return reply(c.sock, c.message, "✅ All group warnings cleared.");
 }, { adminOnly: true });
 
-reg("setbadwords","Set this group’s blocked words (comma-separated)",async c=>{const words=c.args.join(" ").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);if(!words.length)throw new Error("Usage: .setbadwords word1, word2, word3");settings.groupBadWords||={};settings.groupBadWords[groupKey(c.message.key.remoteJid)]=words;store();return reply(c.sock,c.message,"🛡️ Blocked words saved: "+words.join(", "));},{adminOnly:true});
+reg("setbadwords","Set this group’s blocked words (comma-separated)",async c=>{const words=c.args.join(" ").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);if(!words.length)throw new Error("Usage: .setbadwords word1, word2, word3");settings.groupBadWords||={};settings.groupBadWords[groupKey(c.message.key.remoteJid)]=words;store();return reply(c.sock,c.message,"All done! I've saved these blocked words: "+words.join(", ")+" ❤️");},{adminOnly:true});
 reg("autolink", "Toggle group invite-link automation: on/off", async c => {
   const v = String(c.args[0]||"").toLowerCase(); if (!["on","off"].includes(v)) throw new Error("Usage: .autolink on/off");
   settings.groupProtection ||= {}; settings.groupProtection[groupKey(c.message.key.remoteJid)] ||= {}; settings.groupProtection[groupKey(c.message.key.remoteJid)].antilink = v === "on"; store();
@@ -120,8 +120,8 @@ reg("announce", "Send an announcement and mention all members", async c => {
   const meta = await metaOf(c.sock,c.message,c.groupMetadata);
   return tag(c.sock,c.message,meta.participants||[],"📣 ANNOUNCEMENT\n"+body);
 }, { adminOnly: true });
-reg("open", "Open the group for all members", async c => { await c.sock.groupSettingUpdate(c.message.key.remoteJid,"not_announcement"); return reply(c.sock,c.message,"🔓 Group opened."); }, { adminOnly:true, botAdminOnly:true });
-reg("close", "Close the group to members", async c => { await c.sock.groupSettingUpdate(c.message.key.remoteJid,"announcement"); return reply(c.sock,c.message,"🔒 Group closed."); }, { adminOnly:true, botAdminOnly:true });
+reg("open", "Open the group for all members", async c => { await c.sock.groupSettingUpdate(c.message.key.remoteJid,"not_announcement"); return reply(c.sock,c.message,"The group is open now. Everyone can chat! 😊"); }, { adminOnly:true, botAdminOnly:true });
+reg("close", "Close the group to members", async c => { await c.sock.groupSettingUpdate(c.message.key.remoteJid,"announcement"); return reply(c.sock,c.message,"The group is closed for members now. ❤️"); }, { adminOnly:true, botAdminOnly:true });
 async function scheduleSetting(c, key, open) {
   const value = c.args[0]; if (!value || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) throw new Error("Usage: ."+c.command.name+" HH:MM (24-hour time)");
   const schedules = groupMap("groupSchedules"); schedules[groupKey(c.message.key.remoteJid)] ||= {};
@@ -130,17 +130,17 @@ async function scheduleSetting(c, key, open) {
 }
 reg("opentime","Set daily group-open time (HH:MM)",c=>scheduleSetting(c,"open",true),{adminOnly:true});
 reg("closetime","Set daily group-close time (HH:MM)",c=>scheduleSetting(c,"close",false),{adminOnly:true});
-reg("setgcname","Change the group name",async c=>{const n=c.args.join(" ").trim();if(!n)throw new Error("Usage: .setgcname New group name");await c.sock.groupUpdateSubject(c.message.key.remoteJid,n);return reply(c.sock,c.message,"✅ Group name updated.");},{adminOnly:true,botAdminOnly:true});
-reg("setgcdesc","Change the group description",async c=>{const d=c.args.join(" ").trim();if(!d)throw new Error("Usage: .setgcdesc New description");await c.sock.groupUpdateDescription(c.message.key.remoteJid,d);return reply(c.sock,c.message,"✅ Group description updated.");},{adminOnly:true,botAdminOnly:true});
+reg("setgcname","Change the group name",async c=>{const n=c.args.join(" ").trim();if(!n)throw new Error("Usage: .setgcname New group name");await c.sock.groupUpdateSubject(c.message.key.remoteJid,n);return reply(c.sock,c.message,"The group name has been updated. 🥰");},{adminOnly:true,botAdminOnly:true});
+reg("setgcdesc","Change the group description",async c=>{const d=c.args.join(" ").trim();if(!d)throw new Error("Usage: .setgcdesc New description");await c.sock.groupUpdateDescription(c.message.key.remoteJid,d);return reply(c.sock,c.message,"The group description has been updated. 🥰");},{adminOnly:true,botAdminOnly:true});
 reg("setgcpp","Set group photo from a replied image",async c=>{
  const m=unwrapMessage(c.message.message), q=m.extendedTextMessage?.contextInfo?.quotedMessage;
  const image=q?.imageMessage||m.imageMessage;if(!image)throw new Error("Reply to an image with .setgcpp.");
  const {downloadMediaMessage}=await import("@whiskeysockets/baileys");
  const quoted=q?{key:{remoteJid:c.message.key.remoteJid,participant:m.extendedTextMessage.contextInfo.participant,id:m.extendedTextMessage.contextInfo.stanzaId},message:q}:c.message;
  const buf=await downloadMediaMessage(quoted,"buffer",{},{logger:{info(){},error(){},warn(){},debug(){},trace(){},child(){return this;}}});
- await c.sock.updateProfilePicture(c.message.key.remoteJid,buf);return reply(c.sock,c.message,"🖼️ Group photo updated.");
+ await c.sock.updateProfilePicture(c.message.key.remoteJid,buf);return reply(c.sock,c.message,"The new group picture is set! 😊");
 },{adminOnly:true,botAdminOnly:true});
-reg("delgcpp","Remove group photo",async c=>{await c.sock.removeProfilePicture(c.message.key.remoteJid);return reply(c.sock,c.message,"🗑️ Group photo removed.");},{adminOnly:true,botAdminOnly:true});
+reg("delgcpp","Remove group photo",async c=>{await c.sock.removeProfilePicture(c.message.key.remoteJid);return reply(c.sock,c.message,"The group picture has been removed.");},{adminOnly:true,botAdminOnly:true});
 reg("getlink","Get this group's invite link",async c=>{const code=await c.sock.groupInviteCode(c.message.key.remoteJid);return reply(c.sock,c.message,"🔗 https://chat.whatsapp.com/"+code);},{adminOnly:true,botAdminOnly:true});
 async function acceptRequests(c, requested = null) {
   const jid = c.message.key.remoteJid;
